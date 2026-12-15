@@ -3255,10 +3255,10 @@ async function joinPanel(host) {
 
 /* --- oylama --- */
 const VOTE = { active: false, tok: 0, end: 0, timer: 0, poll: 0, st: null, total: 0 };
-function voteUI(sec, n) {
+function voteUI(sec, n, prep) {
   const el = $("vote"); el.style.display = "flex";
-  el.innerHTML = `<span class="vt-t">⏱ ${sec}</span><span class="vt-n">📱 ${n} oy</span>`;
-  el.classList.toggle("last", sec <= 5);
+  el.innerHTML = prep ? `<span class="vt-t">📲 Telefonlara bakın… ${sec}</span>` : `<span class="vt-t">⏱ ${sec}</span><span class="vt-n">📱 ${n} oy</span>`;
+  el.classList.toggle("last", !prep && sec <= 5);
 }
 function showVoteCounts(st, oylar) {
   const keys = st.options.map(o => o.key), tot = keys.reduce((a, k) => a + (oylar[k] || 0), 0);
@@ -3284,16 +3284,18 @@ async function voteStart(st) {
   if (!ONLINE.on || !st.id) return;
   const tok = ++VOTE.tok;
   Object.assign(VOTE, { active: true, st, total: 0 });
-  voteUI(15, 0);
+  voteUI(3, 0, true);
   try { await ONLINE.sunum("ac", st.id); setLive(true); }
   catch (e) { setLive(false); voteStop(false); toast("Oylama açılamadı · tuşlarla devam"); return; }
   if (tok !== VOTE.tok) return;
-  VOTE.end = performance.now() + 15000;
+  VOTE.start = performance.now() + 3000; VOTE.end = VOTE.start + 15000;
   playSfx("beep");
   VOTE.poll = setInterval(() => pollVotes(st, tok), 1000);
   VOTE.timer = setInterval(() => {
     if (tok !== VOTE.tok) return;
-    const left = Math.max(0, Math.ceil((VOTE.end - performance.now()) / 1000));
+    const now = performance.now();
+    if (now < VOTE.start) return voteUI(Math.ceil((VOTE.start - now) / 1000), 0, true);
+    const left = Math.max(0, Math.ceil((VOTE.end - now) / 1000));
     voteUI(left, VOTE.total);
     if (left <= 0) voteFinish();
   }, 200);

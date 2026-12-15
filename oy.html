@@ -153,7 +153,7 @@ function forget() {
 function bar() {
   const el = document.getElementById("bar"); if (!el || !S.d) return;
   const left = Math.max(0, S.local.end - performance.now());
-  el.style.width = (100 * left / S.d.sure_ms) + "%";
+  el.style.width = Math.min(100, 100 * left / S.d.sure_ms) + "%";
 }
 
 let busy = false;
@@ -164,7 +164,8 @@ async function tick() {
     if (S.kid && S.tur !== d.tur) forget();
     if (!S.kid) { if (!S.screen.startsWith("join")) joinScreen(); }
     else if (d.durum === "soru" && d.acik && d.soru) {
-      if (S.local.soru !== d.soru || Math.abs((S.local.end - performance.now()) - d.kalan_ms) > 1500) S.local = { soru: d.soru, end: performance.now() + d.kalan_ms };
+      const remain = (d.hazirlik_ms || 0) + d.kalan_ms;
+      if (S.local.soru !== d.soru || Math.abs((S.local.end - performance.now()) - remain) > 1500) S.local = { soru: d.soru, end: performance.now() + remain, start: performance.now() + (d.hazirlik_ms || 0) };
       questionScreen(d.soru);
     }
     else if ((d.durum === "sonuc" || d.durum === "soru") && d.soru) await resultScreen(d.soru);
@@ -176,7 +177,8 @@ async function tick() {
   busy = false;
 }
 showMe(); tick();
-setInterval(() => { const fast = S.d && S.d.acik; if (fast || !tick.last || performance.now() - tick.last > 2000) { tick.last = performance.now(); tick(); } }, 900);
+setInterval(tick, 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 setInterval(bar, 200);
 }
 </script>
