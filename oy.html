@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Operasyon Kara Böcek · Oyla</title>
+<meta name="theme-color" content="#0b0f1a">
+<style>
+  :root { --bg:#0b0f1a; --card:#151b2b; --line:#273048; --ink:#f4f6fb; --muted:#9aa3b8; --A:#3b82f6; --B:#f59e0b; --C:#22c55e; --D:#ec4899; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html,body { min-height:100%; background:var(--bg); color:var(--ink); font:16px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  body { padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:14px 0; }
+  .brand { font-weight:800; font-size:16px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .brand span { color:#ff4d5e; }
+  .chip { background:var(--card); border:1px solid var(--line); border-radius:999px; padding:5px 12px; font-size:14px; color:var(--muted); white-space:nowrap; }
+  .chip b { color:#fde68a; }
+  main { max-width:520px; margin:0 auto; padding-bottom:24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px 18px; margin-top:10px; }
+  h1 { font-size:24px; line-height:1.2; margin-bottom:8px; }
+  p.m { color:var(--muted); }
+  input { width:100%; font-size:18px; padding:14px; border-radius:12px; border:1px solid var(--line); background:#0f1422; color:var(--ink); margin:16px 0 12px; }
+  input:focus { outline:2px solid var(--A); }
+  button { font:inherit; cursor:pointer; border:0; }
+  .main-btn { width:100%; padding:15px; border-radius:12px; background:#ff4d5e; color:#fff; font-weight:800; font-size:18px; }
+  .main-btn:disabled { opacity:.5; }
+  .big { font-size:56px; text-align:center; margin:6px 0 4px; }
+  .center { text-align:center; }
+  .q { font-size:20px; font-weight:800; margin-bottom:6px; }
+  .clue { font-size:40px; text-align:center; letter-spacing:6px; background:#0f1422; border-radius:14px; padding:10px 0; margin:10px 0 4px; }
+  .timer { height:8px; background:#0f1422; border-radius:9px; overflow:hidden; margin:12px 0 16px; }
+  .timer i { display:block; height:100%; background:linear-gradient(90deg,#22c55e,#facc15,#ef4444); width:100%; transition:width .25s linear; }
+  .opts { display:grid; gap:12px; }
+  .opt { display:flex; align-items:center; gap:14px; width:100%; min-height:72px; padding:14px; border-radius:16px; color:#fff; font-size:18px; font-weight:700; text-align:left; box-shadow:0 4px 0 rgba(0,0,0,.35); }
+  .opt:active { transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.35); }
+  .opt .k { flex:none; width:44px; height:44px; border-radius:12px; background:rgba(255,255,255,.22); display:grid; place-items:center; font-size:22px; font-weight:900; }
+  .opt[data-k=A] { background:var(--A); } .opt[data-k=B] { background:var(--B); } .opt[data-k=C] { background:var(--C); } .opt[data-k=D] { background:var(--D); }
+  .res { font-size:30px; font-weight:900; text-align:center; margin:4px 0; }
+  .ok { color:#4ade80; } .no { color:#f87171; }
+  .stats { display:flex; justify-content:center; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  .err { color:#f87171; font-size:14px; min-height:20px; }
+  .pulse { animation:pulse 1.6s infinite; } @keyframes pulse { 50% { opacity:.45; } }
+  .link { background:none; color:var(--muted); text-decoration:underline; font-size:14px; margin-top:14px; }
+</style>
+</head>
+<body>
+<header><div class="brand">Operasyon Kara Böcek <span>🪲</span></div><div class="chip" id="me" hidden></div></header>
+<main id="app"><div class="card center"><div class="big pulse">🪲</div><p class="m">Bağlanıyor…</p></div></main>
+<script>
+{
+const SB_URL = "https://eutmpncaklsjkcerpkqa.supabase.co", SB_KEY = "sb_publishable_dnNFID3uB5BgdgLNFFx7CA_jf2JEvoL";
+const SORULAR = {"bulmaca1": {"soru": "Kart okunamadı. Şifre: bu yıl Penti'de bizi en çok uğraştıran konu", "ipucu": "🕵️ 🔓 🛡️ 🐞", "secenekler": [{"k": "A", "label": "Masterpass versiyon 2"}, {"k": "B", "label": "Click and Collect Sipariş İadesi"}, {"k": "C", "label": "Pentilook versiyon 2"}, {"k": "D", "label": "Penetration test Güvenlik Maddeleri"}]}, "bulmaca2": {"soru": "Bu emojiler bu yıl çıktığımız projelerden hangisi?", "ipucu": "⭐ 📝 🧑‍💼 💬", "secenekler": [{"k": "A", "label": "Koleksiyon Sayfaları"}, {"k": "B", "label": "Çoklu Alım Kampanya Gösterimleri"}, {"k": "C", "label": "Değerlendirme Özeti ve Satış Danışmanı Yorumları"}, {"k": "D", "label": "PDP Entity Alanları"}]}, "karar1": {"soru": "Hakan ne yapsın?", "secenekler": [{"k": "A", "label": "Emin olmasam da hemen gruba haber vereyim, gerekirse yanlış alarm olsun"}, {"k": "B", "label": "Önce 5 dakika daha veri toplayayım, ekibi boş yere paniğe sokmayayım"}]}, "karar2": {"soru": "İrem ve Şule ne yapsın?", "secenekler": [{"k": "A", "label": "Vakit kaybetmeden \"ödemeler çalışmıyor\" diye hemen bildirelim"}, {"k": "B", "label": "Birkaç dakika ayırıp hangi adımda, hangi cihazda, hangi hatayla reddedildiğini raporlayalım"}]}, "karar3": {"soru": "FE ekibi ne yapsın?", "secenekler": [{"k": "A", "label": "Düzeltmeyi önce İrem ve Şule test etsin, sonra canlıya alalım"}, {"k": "B", "label": "Müşteriler ödeme yapamıyor, her dakika kayıp: düzeltmeyi hemen canlıya alalım"}]}};
+const app = document.getElementById("app"), meEl = document.getElementById("me");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = {
+  get(k) { try { return localStorage.getItem("kb_" + k); } catch (e) { return MEM[k] ?? null; } },
+  set(k, v) { try { localStorage.setItem("kb_" + k, v); } catch (e) { MEM[k] = v; } },
+  del(k) { try { localStorage.removeItem("kb_" + k); } catch (e) { delete MEM[k]; } },
+};
+const MEM = {};
+async function rpc(name, args = {}) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(name + " " + r.status);
+  return r.json();
+}
+let cihaz = store.get("cihaz");
+if (!cihaz) { cihaz = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2)); store.set("cihaz", cihaz); }
+const S = { kid: store.get("kid"), tur: +store.get("tur") || 0, ad: store.get("ad") || "", answered: {}, results: {}, screen: "", d: null, local: { soru: null, end: 0 }, skor: null };
+try { S.answered = JSON.parse(store.get("ans") || "{}"); } catch (e) {}
+
+function render(html, key) { if (S.screen === key) return; S.screen = key; app.innerHTML = html; }
+function showMe() {
+  if (!S.kid) { meEl.hidden = true; return; }
+  meEl.hidden = false; meEl.innerHTML = `${esc(S.ad)}${S.skor ? ` · <b>${S.skor.puan}</b> puan` : ""}`;
+}
+
+function joinScreen(msg = "") {
+  render(`<div class="card"><h1>Hikâyeyi sen yönet!</h1><p class="m">Adını yaz, ekrandaki sorulara telefonundan cevap ver. Doğru ve hızlı cevaplar puan kazandırır 🏆</p>
+    <input id="ad" maxlength="24" placeholder="Adın" autocomplete="name" value="${esc(S.ad)}">
+    <div class="err" id="err">${esc(msg)}</div><button class="main-btn" id="go">Katıl</button></div>`, "join" + msg);
+  const go = document.getElementById("go"), inp = document.getElementById("ad");
+  const submit = async () => {
+    const ad = inp.value.trim(); if (!ad) { document.getElementById("err").textContent = "Lütfen adını yaz."; return; }
+    go.disabled = true;
+    try {
+      const r = await rpc("katil", { p_ad: ad, p_cihaz: cihaz });
+      if (!r.ok) throw new Error();
+      S.kid = r.id; S.tur = r.tur; S.ad = ad; S.answered = {}; S.results = {};
+      store.set("kid", r.id); store.set("tur", r.tur); store.set("ad", ad); store.set("ans", "{}");
+      S.screen = ""; showMe(); tick();
+    } catch (e) { go.disabled = false; document.getElementById("err").textContent = "Bağlanamadık, tekrar dene."; }
+  };
+  go.onclick = submit; inp.onkeydown = e => { if (e.key === "Enter") submit(); };
+}
+
+function waitScreen() {
+  render(`<div class="card center"><div class="big pulse">👀</div><h1>Gözün ekranda!</h1><p class="m">Soru geldiğinde burada belirecek.</p></div>`, "wait");
+}
+
+function questionScreen(id) {
+  const q = SORULAR[id]; if (!q) return waitScreen();
+  if (S.answered[id]) {
+    render(`<div class="card center"><div class="big">📨</div><h1>Cevabın alındı: ${esc(S.answered[id])}</h1><p class="m">Süre bitince sonucu göreceksin.</p><div class="timer"><i id="bar"></i></div></div>`, "sent" + id);
+  } else {
+    render(`<div class="card"><div class="q">${esc(q.soru)}</div>${q.ipucu ? `<div class="clue">${esc(q.ipucu)}</div>` : ""}
+      <div class="timer"><i id="bar"></i></div>
+      <div class="opts">${q.secenekler.map(o => `<button class="opt" data-k="${o.k}"><span class="k">${o.k}</span><span>${esc(o.label)}</span></button>`).join("")}</div>
+      <div class="err" id="err"></div></div>`, "q" + id);
+    app.querySelectorAll(".opt").forEach(b => b.onclick = () => answer(id, b.dataset.k));
+  }
+}
+
+async function answer(id, k) {
+  if (S.answered[id]) return;
+  app.querySelectorAll(".opt").forEach(b => b.disabled = true);
+  try {
+    const r = await rpc("cevap_ver", { p_katilimci: S.kid, p_soru: id, p_secim: k });
+    if (r.ok) { S.answered[id] = k; store.set("ans", JSON.stringify(S.answered)); if (navigator.vibrate) navigator.vibrate(40); S.screen = ""; questionScreen(id); }
+    else if (r.neden === "katilimci") { forget(); }
+    else { const e = document.getElementById("err"); if (e) e.textContent = r.neden === "sure" || r.neden === "kapali" ? "Süre doldu ⏱" : "Cevap alınamadı."; }
+  } catch (e) {
+    app.querySelectorAll(".opt").forEach(b => b.disabled = false);
+    const el = document.getElementById("err"); if (el) el.textContent = "Bağlantı sorunu, tekrar dene.";
+  }
+}
+
+async function resultScreen(id) {
+  if (!S.results[id]) {
+    try { const r = await rpc("sonucum", { p_katilimci: S.kid, p_soru: id }); if (!r.hazir) return; S.results[id] = r; if (r.skor) S.skor = r.skor; showMe(); }
+    catch (e) { return; }
+  }
+  const r = S.results[id];
+  const head = r.cevap == null ? `<div class="big">😴</div><div class="res">Bu soruyu kaçırdın</div><p class="m center">Doğru cevap: ${esc(r.dogru_cevap)}</p>`
+    : r.dogru ? `<div class="big">✅</div><div class="res ok">Doğru! +${r.puan}</div>`
+    : `<div class="big">❌</div><div class="res no">Yanlış</div><p class="m center">Doğru cevap: ${esc(r.dogru_cevap)}</p>`;
+  const sk = r.skor ? `<div class="stats"><span class="chip">Toplam <b>${r.skor.puan}</b></span><span class="chip">Sıra <b>${r.skor.sira}</b> / ${r.skor.kisi}</span></div>` : "";
+  render(`<div class="card center">${head}${sk}<p class="m" style="margin-top:14px">Sonraki soruyu bekle 👀</p></div>`, "res" + id);
+}
+
+async function finalScreen() {
+  try { const s = await rpc("skorum", { p_katilimci: S.kid }); if (s) S.skor = s; showMe(); } catch (e) {}
+  const s = S.skor || { puan: 0, sira: "-", kisi: "-" };
+  const medal = s.sira === 1 ? "🥇" : s.sira === 2 ? "🥈" : s.sira === 3 ? "🥉" : "🏁";
+  render(`<div class="card center"><div class="big">${medal}</div><h1>Oyun bitti!</h1>
+    <div class="stats"><span class="chip">Puanın <b>${s.puan}</b></span><span class="chip">Sıran <b>${s.sira}</b> / ${s.kisi}</span></div>
+    <p class="m" style="margin-top:14px">Puan tablosu ekranda 🏆</p></div>`, "final" + s.puan + s.sira);
+}
+
+function forget() {
+  S.kid = null; S.answered = {}; S.results = {}; S.skor = null;
+  store.del("kid"); store.del("tur"); store.del("ans"); S.screen = ""; showMe();
+}
+
+function bar() {
+  const el = document.getElementById("bar"); if (!el || !S.d) return;
+  const left = Math.max(0, S.local.end - performance.now());
+  el.style.width = (100 * left / S.d.sure_ms) + "%";
+}
+
+let busy = false;
+async function tick() {
+  if (busy) return; busy = true;
+  try {
+    const d = await rpc("durum"); S.d = d;
+    if (S.kid && S.tur !== d.tur) forget();
+    if (!S.kid) { if (!S.screen.startsWith("join")) joinScreen(); }
+    else if (d.durum === "soru" && d.acik && d.soru) {
+      if (S.local.soru !== d.soru || Math.abs((S.local.end - performance.now()) - d.kalan_ms) > 1500) S.local = { soru: d.soru, end: performance.now() + d.kalan_ms };
+      questionScreen(d.soru);
+    }
+    else if ((d.durum === "sonuc" || d.durum === "soru") && d.soru) await resultScreen(d.soru);
+    else if (d.durum === "final") await finalScreen();
+    else waitScreen();
+  } catch (e) {
+    if (!S.screen) render(`<div class="card center"><div class="big">📡</div><h1>Bağlantı bekleniyor…</h1><p class="m">İnternet bağlantını kontrol et.</p></div>`, "net");
+  }
+  busy = false;
+}
+showMe(); tick();
+setInterval(() => { const fast = S.d && S.d.acik; if (fast || !tick.last || performance.now() - tick.last > 2000) { tick.last = performance.now(); tick(); } }, 900);
+setInterval(bar, 200);
+}
+</script>
+</body>
+</html>

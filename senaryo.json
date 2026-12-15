@@ -1,0 +1,886 @@
+{
+  "meta": {
+    "title": "Operasyon Kara Böcek",
+    "subtitle": "Bu hikâye kurgudur. Benzerlikler tamamen tesadüf… belki.",
+    "start": "s0"
+  },
+  "characters": {
+    "hakan": {
+      "name": "Hakan",
+      "color": "#4FC3F7",
+      "expressions": {
+        "normal": "img/hakan_normal.png",
+        "saskin": "img/hakan_saskin.png",
+        "mutlu": "img/hakan_mutlu.png",
+        "kararli": "img/hakan_kararli.png"
+      }
+    },
+    "yigit": {
+      "name": "Yiğit",
+      "color": "#FFB74D",
+      "expressions": {
+        "normal": "img/yigit_normal.png",
+        "saskin": "img/yigit_saskin.png",
+        "mutlu": "img/yigit_mutlu.png",
+        "kararli": "img/yigit_kararli.png"
+      }
+    },
+    "irem": {
+      "name": "İrem",
+      "color": "#F06292",
+      "expressions": {
+        "saskin": "img/irem_saskin.png",
+        "kararli": "img/irem_kararli.png",
+        "mutlu": "img/irem_mutlu.png",
+        "normal": "img/irem_normal.png"
+      }
+    },
+    "sule": {
+      "name": "Şule",
+      "color": "#BA68C8",
+      "expressions": {
+        "normal": "img/sule_normal.png",
+        "saskin": "img/sule_saskin.png",
+        "mutlu": "img/sule_mutlu.png",
+        "kararli": "img/sule_kararli.png"
+      }
+    },
+    "onur": {
+      "name": "Onur",
+      "color": "#81C784",
+      "expressions": {
+        "normal": "img/onur_normal.png",
+        "saskin": "img/onur_saskin.png",
+        "mutlu": "img/onur_mutlu.png",
+        "kararli": "img/onur_kararli.png"
+      }
+    },
+    "enes": {
+      "name": "Enes",
+      "color": "#AED581",
+      "expressions": {
+        "normal": "img/enes_normal.png",
+        "saskin": "img/enes_saskin.png",
+        "mutlu": "img/enes_mutlu.png",
+        "kararli": "img/enes_kararli.png"
+      }
+    },
+    "sedat": {
+      "name": "Sedat",
+      "color": "#7986CB",
+      "expressions": {
+        "normal": "img/sedat_normal.png",
+        "saskin": "img/sedat_saskin.png",
+        "mutlu": "img/sedat_mutlu.png",
+        "kararli": "img/sedat_kararli.png"
+      }
+    },
+    "talha": {
+      "name": "Talha",
+      "color": "#4DB6AC",
+      "expressions": {
+        "normal": "img/talha_normal.png",
+        "kararli": "img/talha_kararli.png",
+        "mutlu": "img/talha_mutlu.png",
+        "saskin": "img/talha_saskin.png"
+      }
+    },
+    "musteri": {
+      "name": "Penti Ekibi",
+      "color": "#E57373",
+      "expressions": {
+        "normal": "img/musteri_normal.png",
+        "saskin": "img/musteri_saskin.png",
+        "mutlu": "img/musteri_mutlu.png"
+      }
+    },
+    "karabocek": {
+      "name": "Kara Böcek",
+      "color": "#212121",
+      "expressions": {
+        "normal": "img/karabocek.png"
+      }
+    }
+  },
+  "backgrounds": {
+    "ofis_aksam": "bg/ofis_aksam.jpg",
+    "test_masasi": "bg/test_masasi.jpg",
+    "log_odasi": "bg/log_odasi.jpg",
+    "fe_masasi": "bg/fe_masasi.jpg",
+    "kriz_masasi": "bg/kriz_masasi.jpg",
+    "sabah": "bg/sabah.jpg",
+    "kriz_masasi_ok": "bg/kriz_masasi_ok.jpg",
+    "ofis_giris": "bg/ofis_giris.jpg"
+  },
+  "scenes": {
+    "s0": {
+      "background": "ofis_aksam",
+      "next": "s_giris",
+      "steps": [
+        {
+          "type": "title",
+          "title": "Operasyon Kara Böcek",
+          "subtitle": "Bu hikâye kurgudur. Benzerlikler tamamen tesadüf… belki."
+        }
+      ],
+      "music": "tension"
+    },
+    "s_giris": {
+      "background": "ofis_giris",
+      "music": "calm",
+      "next": "s_ogle",
+      "steps": [
+        {
+          "type": "narration",
+          "text": "Sabah 08:57. Haratres ofisi."
+        },
+        {
+          "type": "dialog",
+          "character": "talha",
+          "expression": "mutlu",
+          "text": "Günaydın! Dur, kartımı okutayım…"
+        },
+        {
+          "type": "dialog",
+          "character": "talha",
+          "expression": "saskin",
+          "text": "Kartım yok! Evde unuttum galiba."
+        },
+        {
+          "type": "dialog",
+          "character": "sedat",
+          "expression": "saskin",
+          "text": "Benimki de dün akşam ceketimde kalmış…"
+        },
+        {
+          "type": "narration",
+          "text": "Kapıdaki panel yanıp sönüyor: \"Kart bulunamadı. Şifreyi girin.\""
+        },
+        {
+          "type": "dialog",
+          "character": "sedat",
+          "expression": "normal",
+          "text": "Şifre neydi ya? İpucu ekranda yazıyor ama…"
+        },
+        {
+          "type": "dialog",
+          "character": "talha",
+          "expression": "kararli",
+          "text": "Bu yıl Penti'de bizi en çok uğraştıran konu! Hadi, yardım edin!"
+        },
+        {
+          "type": "puzzle",
+          "id": "bulmaca1",
+          "title": "HARATRES GİRİŞ KONTROLÜ",
+          "prompt": "Kart okunamadı. Şifre: bu yıl Penti'de bizi en çok uğraştıran konu",
+          "clue": "🕵️ 🔓 🛡️ 🐞",
+          "answer": "D",
+          "options": [
+            {
+              "key": "A",
+              "label": "Masterpass versiyon 2"
+            },
+            {
+              "key": "B",
+              "label": "Click and Collect Sipariş İadesi"
+            },
+            {
+              "key": "C",
+              "label": "Pentilook versiyon 2"
+            },
+            {
+              "key": "D",
+              "label": "Penetration test Güvenlik Maddeleri"
+            }
+          ]
+        },
+        {
+          "type": "dialog",
+          "character": "sedat",
+          "expression": "mutlu",
+          "text": "Açıldı! Neyse ki bu yılı unutmamışız."
+        },
+        {
+          "type": "dialog",
+          "character": "talha",
+          "expression": "mutlu",
+          "text": "Hadi, gün uzun. Akşama kampanya var!"
+        }
+      ]
+    },
+    "s_ogle": {
+      "background": "kriz_masasi_ok",
+      "music": "calm",
+      "next": "s1",
+      "steps": [
+        {
+          "type": "narration",
+          "text": "Öğleden sonra 14:00. Yılın son sprint değerlendirmesi."
+        },
+        {
+          "type": "dialog",
+          "character": "yigit",
+          "expression": "mutlu",
+          "text": "Yıl bitmeden panoya son bir kez bakalım. Bu yıl neler çıkardık?"
+        },
+        {
+          "type": "cutscene",
+          "id": "sprint_panosu"
+        },
+        {
+          "type": "dialog",
+          "character": "irem",
+          "expression": "saskin",
+          "text": "On proje mi?! Bir yılda?"
+        },
+        {
+          "type": "dialog",
+          "character": "onur",
+          "expression": "mutlu",
+          "text": "SAP upgradelerini unutmayın, onlar tek başına bir proje kadar sürdü!"
+        },
+        {
+          "type": "dialog",
+          "character": "yigit",
+          "expression": "saskin",
+          "text": "Bir dakika… Bir kartın adı silinmiş!"
+        },
+        {
+          "type": "dialog",
+          "character": "sule",
+          "expression": "kararli",
+          "text": "Emojiler duruyor ama. Hadi, hangi proje olduğunu bulalım!"
+        },
+        {
+          "type": "puzzle",
+          "id": "bulmaca2",
+          "title": "PROJE PANOSU · KAYIP KART",
+          "prompt": "Bu emojiler bu yıl çıktığımız projelerden hangisi?",
+          "clue": "⭐ 📝 🧑‍💼 💬",
+          "answer": "C",
+          "options": [
+            {
+              "key": "A",
+              "label": "Koleksiyon Sayfaları"
+            },
+            {
+              "key": "B",
+              "label": "Çoklu Alım Kampanya Gösterimleri"
+            },
+            {
+              "key": "C",
+              "label": "Değerlendirme Özeti ve Satış Danışmanı Yorumları"
+            },
+            {
+              "key": "D",
+              "label": "PDP Entity Alanları"
+            }
+          ],
+          "success": "✅ Doğru! Kart yerine geldi",
+          "fail": "❌ Yanlış, tekrar deneyin"
+        },
+        {
+          "type": "dialog",
+          "character": "yigit",
+          "expression": "mutlu",
+          "text": "Pano eksiksiz! Şimdi akşamki kampanyaya hazırlanalım."
+        }
+      ]
+    },
+    "s1": {
+      "background": "ofis_aksam",
+      "steps": [
+        {
+          "type": "narration",
+          "text": "Gün sakin geçti. Akşam oldu; kampanya yayında, siparişler akıyor…"
+        },
+        {
+          "type": "dialog",
+          "character": "talha",
+          "expression": "mutlu",
+          "text": "Son deploy da sorunsuz geçti. Bu akşam erken çıkıyoruz galiba."
+        },
+        {
+          "type": "dialog",
+          "character": "sedat",
+          "expression": "saskin",
+          "text": "Bunu söylemeseydin keşke…"
+        },
+        {
+          "type": "dialog",
+          "character": "hakan",
+          "expression": "normal",
+          "text": "Dynatrace'e son bir bakayım, sonra ben de çıkıyorum."
+        },
+        {
+          "type": "image",
+          "src": "img/dynatrace_spike.png",
+          "caption": "Dynatrace — başarısız ödeme denemeleri"
+        },
+        {
+          "type": "dialog",
+          "character": "hakan",
+          "expression": "saskin",
+          "text": "Bir dakika… Normalde dakikada birkaç başarısız ödeme olur. Şu an yüzlerce!"
+        },
+        {
+          "type": "cutscene",
+          "id": "ilk_isaret"
+        },
+        {
+          "type": "choice",
+          "id": "karar1",
+          "question": "Hakan ne yapsın?",
+          "options": [
+            {
+              "key": "A",
+              "label": "Emin olmasam da hemen gruba haber vereyim, gerekirse yanlış alarm olsun",
+              "next": "s2",
+              "correct": true
+            },
+            {
+              "key": "B",
+              "label": "Önce 5 dakika daha veri toplayayım, ekibi boş yere paniğe sokmayayım",
+              "next": "s1_yanlis",
+              "correct": false
+            }
+          ]
+        }
+      ],
+      "music": "calm"
+    },
+    "s1_yanlis": {
+      "background": "ofis_aksam",
+      "steps": [
+        {
+          "type": "narration",
+          "text": "5 dakika sonra… veriler toplandı ama saldırı çoktan büyümüştü."
+        },
+        {
+          "type": "image",
+          "src": "img/dynatrace_tavan.png",
+          "caption": "Dynatrace — grafik tavan yaptı"
+        },
+        {
+          "type": "dialog",
+          "character": "musteri",
+          "expression": "saskin",
+          "text": "Müşterilerimiz ödeme yapamadığını söylüyor, neler oluyor?!"
+        },
+        {
+          "type": "rewind",
+          "text": "⏪ Zaman geri sarılıyor… Erken uyarı, geç kesinlikten iyidir.",
+          "next": "s2"
+        }
+      ],
+      "music": "tension"
+    },
+    "s2": {
+      "background": "ofis_aksam",
+      "next": "s3",
+      "steps": [
+        {
+          "type": "chat",
+          "title": "Penti Destek 🚨",
+          "messages": [
+            {
+              "from": "hakan",
+              "text": "🚨 Arkadaşlar, canlıda anormal ödeme trafiği var. Dynatrace'te başarısız ödemeler patlamış durumda. Saldırı olabilir."
+            },
+            {
+              "from": "yigit",
+              "text": "Herkes hazırda kalsın. Hakan koordinasyon sende, ben müşteri tarafını takip ediyorum."
+            },
+            {
+              "from": "hakan",
+              "text": "İrem, Şule, canlıda ödeme yapılıp yapılamadığını kontrol edebilir misiniz? 🙏"
+            },
+            {
+              "from": "hakan",
+              "text": "Onur, Enes, log'lara bakabilir misiniz? Bu istekler nereden geliyor?"
+            },
+            {
+              "from": "irem",
+              "text": "Bakıyoruz 💪"
+            },
+            {
+              "from": "onur",
+              "text": "Log'ları açıyorum."
+            },
+            {
+              "from": "enes",
+              "text": "Ben de istek kaynaklarını çıkarıyorum."
+            },
+            {
+              "from": "sedat",
+              "text": "FE olarak biz de hazırdayız, haber verin."
+            }
+          ]
+        }
+      ],
+      "music": "tension"
+    },
+    "s3": {
+      "background": "test_masasi",
+      "steps": [
+        {
+          "type": "dialog",
+          "character": "sule",
+          "expression": "kararli",
+          "text": "Test senaryosunu çalıştırıyorum: sepete ürün, adres, ödeme…"
+        },
+        {
+          "type": "dialog",
+          "character": "irem",
+          "expression": "saskin",
+          "text": "Reddedildi! Kartta sorun yok ama ödeme geçmiyor."
+        },
+        {
+          "type": "dialog",
+          "character": "sule",
+          "expression": "saskin",
+          "text": "Farklı kart, farklı tarayıcı… yine reddedildi."
+        },
+        {
+          "type": "dialog",
+          "character": "irem",
+          "expression": "kararli",
+          "text": "Hakan, gerçek müşteriler de ödeme yapamıyor. Durum ciddi."
+        },
+        {
+          "type": "choice",
+          "id": "karar2",
+          "question": "İrem ve Şule ne yapsın?",
+          "options": [
+            {
+              "key": "A",
+              "label": "Vakit kaybetmeden \"ödemeler çalışmıyor\" diye hemen bildirelim",
+              "next": "s3_yanlis",
+              "correct": false
+            },
+            {
+              "key": "B",
+              "label": "Birkaç dakika ayırıp hangi adımda, hangi cihazda, hangi hatayla reddedildiğini raporlayalım",
+              "next": "s3_dogru",
+              "correct": true
+            }
+          ]
+        }
+      ],
+      "music": "tension"
+    },
+    "s3_yanlis": {
+      "background": "log_odasi",
+      "steps": [
+        {
+          "type": "narration",
+          "text": "\"Ödemeler çalışmıyor\" mesajı gruba düştü… ama hangi adımda, kimse bilmiyor."
+        },
+        {
+          "type": "dialog",
+          "character": "onur",
+          "expression": "saskin",
+          "text": "Hangi sayfada? Hangi hata? Elimizde hiçbir ipucu yok!"
+        },
+        {
+          "type": "dialog",
+          "character": "enes",
+          "expression": "saskin",
+          "text": "Saatlerdir yanlış yerde arıyoruz…"
+        },
+        {
+          "type": "rewind",
+          "text": "⏪ Zaman geri sarılıyor… İyi bir rapor, yarı yarıya çözümdür.",
+          "next": "s3_dogru"
+        }
+      ],
+      "music": "tension"
+    },
+    "s3_dogru": {
+      "background": "test_masasi",
+      "next": "s4",
+      "steps": [
+        {
+          "type": "chat",
+          "title": "Penti Destek 🚨",
+          "messages": [
+            {
+              "from": "irem",
+              "text": "📋 Rapor: Ödeme adımında, tüm cihazlarda, kart bilgisi girildikten sonra red. Ekranda hata mesajı da görünmüyor."
+            },
+            {
+              "from": "sule",
+              "text": "Ekran kayıtlarını ve saatleri ekledim."
+            },
+            {
+              "from": "onur",
+              "text": "Tam aradığımız buydu, teşekkürler! 🙏"
+            }
+          ]
+        }
+      ],
+      "music": "tension"
+    },
+    "s4": {
+      "background": "log_odasi",
+      "next": "s5",
+      "steps": [
+        {
+          "type": "dialog",
+          "character": "onur",
+          "expression": "kararli",
+          "text": "Buldum. Aynı kaynaklardan saniyede yüzlerce ödeme denemesi geliyor. Hepsi küçük tutarlı, hepsi farklı kart."
+        },
+        {
+          "type": "dialog",
+          "character": "enes",
+          "expression": "saskin",
+          "text": "Bu bir kart test saldırısı. Çalıntı kartların çalışıp çalışmadığını bizim site üzerinden deniyorlar."
+        },
+        {
+          "type": "dialog",
+          "character": "hakan",
+          "expression": "kararli",
+          "text": "Ödeme sağlayıcı da bu yüzden herkesi bloklamaya başlamış. Gerçek müşteriler arada kalıyor."
+        },
+        {
+          "type": "dialog",
+          "character": "onur",
+          "expression": "kararli",
+          "text": "İstekleri sınırlıyorum. Enes, sen şüpheli kaynakları kesmeye başla."
+        },
+        {
+          "type": "cutscene",
+          "id": "salgin"
+        },
+        {
+          "type": "dialog",
+          "character": "karabocek",
+          "expression": "normal",
+          "text": "Kampanyanız güzel görünüyor. Yazık olacak. — 🪲"
+        }
+      ],
+      "music": "action"
+    },
+    "s5": {
+      "background": "fe_masasi",
+      "steps": [
+        {
+          "type": "chat",
+          "title": "Penti Destek 🚨",
+          "messages": [
+            {
+              "from": "irem",
+              "text": "Bir şey daha var: ödeme sayfasında hata mesajı hiç görünmüyor. Müşteri butona basıyor ve hiçbir şey olmuyor."
+            }
+          ]
+        },
+        {
+          "type": "dialog",
+          "character": "sedat",
+          "expression": "saskin",
+          "text": "Bir dakika… Bu bizim yazdığımız davranış değil."
+        },
+        {
+          "type": "dialog",
+          "character": "talha",
+          "expression": "kararli",
+          "text": "Botlar formu bizim akışımızı atlayarak gönderiyor, arayüzdeki kontroller devreye bile girmiyor. Hata durumunu yakalayan kısım da bu yoğunlukta takılıyor."
+        },
+        {
+          "type": "dialog",
+          "character": "sedat",
+          "expression": "kararli",
+          "text": "Kod kontrolüne başlıyoruz. Ben ödeme formunu alıyorum."
+        },
+        {
+          "type": "dialog",
+          "character": "talha",
+          "expression": "kararli",
+          "text": "Ben de hata yönetimini."
+        },
+        {
+          "type": "narration",
+          "text": "23:12… 23:26… 23:40…"
+        },
+        {
+          "type": "choice",
+          "id": "karar3",
+          "question": "FE ekibi ne yapsın?",
+          "options": [
+            {
+              "key": "A",
+              "label": "Düzeltmeyi önce İrem ve Şule test etsin, sonra canlıya alalım",
+              "next": "s6",
+              "correct": true
+            },
+            {
+              "key": "B",
+              "label": "Müşteriler ödeme yapamıyor, her dakika kayıp: düzeltmeyi hemen canlıya alalım",
+              "next": "s5_yanlis",
+              "correct": false
+            }
+          ]
+        }
+      ],
+      "music": "action"
+    },
+    "s5_yanlis": {
+      "background": "fe_masasi",
+      "steps": [
+        {
+          "type": "narration",
+          "text": "Yama canlıda…"
+        },
+        {
+          "type": "dialog",
+          "character": "sule",
+          "expression": "saskin",
+          "text": "Sepet sayfası bomboş görünüyor!"
+        },
+        {
+          "type": "dialog",
+          "character": "yigit",
+          "expression": "saskin",
+          "text": "Müşteri arıyor…"
+        },
+        {
+          "type": "rewind",
+          "text": "⏪ Zaman geri sarılıyor… Test edilmemiş düzeltme, yeni bir krizdir.",
+          "next": "s6"
+        }
+      ],
+      "music": "action"
+    },
+    "s6": {
+      "background": "kriz_masasi",
+      "next": "s7",
+      "steps": [
+        {
+          "type": "dialog",
+          "character": "yigit",
+          "expression": "kararli",
+          "text": "Herkes aynı ekranda. Durum raporu?"
+        },
+        {
+          "type": "dialog",
+          "character": "onur",
+          "expression": "mutlu",
+          "text": "Şüpheli trafik kesildi. ✅"
+        },
+        {
+          "type": "dialog",
+          "character": "enes",
+          "expression": "mutlu",
+          "text": "Saldırı kaynakları engellendi. ✅"
+        },
+        {
+          "type": "dialog",
+          "character": "sedat",
+          "expression": "mutlu",
+          "text": "Ödeme sayfası artık botları ayıklıyor. ✅"
+        },
+        {
+          "type": "dialog",
+          "character": "talha",
+          "expression": "mutlu",
+          "text": "Kullanıcı da artık net bir hata mesajı görüyor. ✅"
+        },
+        {
+          "type": "dialog",
+          "character": "sule",
+          "expression": "kararli",
+          "text": "Test ediyorum… ödeme… BAŞARILI! ✅"
+        },
+        {
+          "type": "dialog",
+          "character": "irem",
+          "expression": "mutlu",
+          "text": "Farklı cihaz, farklı kart… BAŞARILI! ✅"
+        },
+        {
+          "type": "image",
+          "src": "img/dynatrace_normal.png",
+          "caption": "Dynatrace — her şey normal"
+        },
+        {
+          "type": "dialog",
+          "character": "hakan",
+          "expression": "mutlu",
+          "text": "Dynatrace'te grafik iniyor… normale döndü."
+        },
+        {
+          "type": "cutscene",
+          "id": "zafer"
+        }
+      ],
+      "music": "action"
+    },
+    "s7": {
+      "background": "kriz_masasi_ok",
+      "next": "s8",
+      "steps": [
+        {
+          "type": "dialog",
+          "character": "yigit",
+          "expression": "kararli",
+          "text": "Penti ekibini arayalım. Ne olduğunu, ne yaptığımızı ve bundan sonra ne yapacağımızı anlatalım."
+        },
+        {
+          "type": "dialog",
+          "character": "musteri",
+          "expression": "mutlu",
+          "text": "Sorunu biz fark etmeden çözmüşsünüz. Teşekkürler ekip. 🙏"
+        }
+      ],
+      "music": "victory"
+    },
+    "s8": {
+      "background": "sabah",
+      "steps": [
+        {
+          "type": "narration",
+          "text": "Kara Böcek o gece kaybetti. Ama hikâye burada bitmedi…"
+        },
+        {
+          "type": "list",
+          "title": "🛡️ Kara Böcek'i bu yılki işlerimiz yendi",
+          "items": [
+            "Penetration test güvenlik maddeleri",
+            "Masterpass versiyon 2",
+            "SAP upgradeleri",
+            "FE, BE ve fonksiyonel ekibin ortak müdahale akışı"
+          ]
+        },
+        {
+          "type": "narration",
+          "text": "Çünkü en iyi takım krizi çözen değil, bir sonrakine hazırlanan takımdır."
+        },
+        {
+          "type": "leaderboard"
+        },
+        {
+          "type": "credits",
+          "duration": 42,
+          "title": "OPERASYON KARA BÖCEK",
+          "subtitle": "Bir Haratres yapımı",
+          "sections": [
+            {
+              "title": "Ekip",
+              "rows": [
+                {
+                  "name": "Yiğit Yıldız",
+                  "role": "PM",
+                  "char": "yigit"
+                },
+                {
+                  "name": "Hakan Oral",
+                  "role": "Proje Mimarı",
+                  "char": "hakan"
+                }
+              ]
+            },
+            {
+              "title": "Backend Developerlar",
+              "rows": [
+                {
+                  "name": "Enes Dursun",
+                  "char": "enes"
+                },
+                {
+                  "name": "Onur Aran",
+                  "char": "onur"
+                }
+              ]
+            },
+            {
+              "title": "Frontend Developerlar",
+              "rows": [
+                {
+                  "name": "Sedat Başaran",
+                  "char": "sedat"
+                },
+                {
+                  "name": "Talha Gür",
+                  "char": "talha"
+                }
+              ]
+            },
+            {
+              "title": "Fonksiyonel Ekip",
+              "rows": [
+                {
+                  "name": "İrem Özgür Bayman",
+                  "char": "irem"
+                },
+                {
+                  "name": "Şule Ak",
+                  "char": "sule"
+                }
+              ]
+            },
+            {
+              "title": "Konuk Oyuncular",
+              "rows": [
+                {
+                  "name": "Penti Ekibi",
+                  "role": "Her zaman yanımızda",
+                  "char": "musteri"
+                },
+                {
+                  "name": "Kara Böcek",
+                  "role": "Kendisi (kimliği hâlâ bilinmiyor)",
+                  "char": "karabocek"
+                }
+              ]
+            },
+            {
+              "title": "Special Thanks To",
+              "stats": [
+                {
+                  "label": "İçilen kahve sayısı",
+                  "value": "15"
+                },
+                {
+                  "label": "Gece deploy sayısı",
+                  "value": "2"
+                },
+                {
+                  "label": "İrem'in \"Ekranımı paylaşıyorum\" deme sayısı",
+                  "value": "3.677.890"
+                },
+                {
+                  "label": "Sedat'ın maddelere talip olduğu zamanlar",
+                  "value": "10.987.456"
+                },
+                {
+                  "label": "Kartını evde unutan developer",
+                  "value": "2"
+                },
+                {
+                  "label": "\"Acil değil ama…\" ile başlayan mesajlar",
+                  "value": "∞"
+                },
+                {
+                  "label": "Cuma 17:59'da basılmayan deploy butonu",
+                  "value": "1 kahraman"
+                },
+                {
+                  "label": "Geri alınan Ctrl+Z sayısı",
+                  "value": "Sayaç da geri alındı"
+                },
+                {
+                  "label": "Dynatrace",
+                  "value": "7/24 nöbetçi"
+                }
+              ]
+            }
+          ],
+          "end": "Teşekkürler 💙",
+          "endSub": "Haratres · 2026"
+        }
+      ],
+      "music": "victory"
+    }
+  }
+}

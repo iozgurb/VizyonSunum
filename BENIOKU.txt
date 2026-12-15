@@ -1,0 +1,9 @@
+OPERASYON KARA BÖCEK · Kurulum
+
+1) Supabase > SQL Editor: kurulum.sql dosyasındaki 'PIN-BURAYA' yerine kendi PIN'inizi yazıp çalıştırın.
+2) Bu klasörün tamamını GitHub Pages'e yükleyin (index.html, oy.html, senaryo.json, img/, bg/).
+3) Sunum ekranı:  https://KULLANICI.github.io/REPO/?pin=PININIZ
+   Seyirci (QR otomatik çıkar): https://KULLANICI.github.io/REPO/oy.html
+4) Prova sonrası puanları sıfırlamak için oyunda Shift+T'ye iki kez basın.
+
+?pin= olmadan açılırsa oyun oylamasız çalışır (A/B/C/D tuşlarıyla).
