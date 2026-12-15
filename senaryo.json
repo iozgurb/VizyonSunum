@@ -9,108 +9,108 @@
       "name": "Hakan",
       "color": "#4FC3F7",
       "expressions": {
-        "normal": "img/hakan_normal.png",
-        "saskin": "img/hakan_saskin.png",
-        "mutlu": "img/hakan_mutlu.png",
-        "kararli": "img/hakan_kararli.png"
+        "normal": "hakan_normal.png",
+        "saskin": "hakan_saskin.png",
+        "mutlu": "hakan_mutlu.png",
+        "kararli": "hakan_kararli.png"
       }
     },
     "yigit": {
       "name": "Yiğit",
       "color": "#FFB74D",
       "expressions": {
-        "normal": "img/yigit_normal.png",
-        "saskin": "img/yigit_saskin.png",
-        "mutlu": "img/yigit_mutlu.png",
-        "kararli": "img/yigit_kararli.png"
+        "normal": "yigit_normal.png",
+        "saskin": "yigit_saskin.png",
+        "mutlu": "yigit_mutlu.png",
+        "kararli": "yigit_kararli.png"
       }
     },
     "irem": {
       "name": "İrem",
       "color": "#F06292",
       "expressions": {
-        "saskin": "img/irem_saskin.png",
-        "kararli": "img/irem_kararli.png",
-        "mutlu": "img/irem_mutlu.png",
-        "normal": "img/irem_normal.png"
+        "saskin": "irem_saskin.png",
+        "kararli": "irem_kararli.png",
+        "mutlu": "irem_mutlu.png",
+        "normal": "irem_normal.png"
       }
     },
     "sule": {
       "name": "Şule",
       "color": "#BA68C8",
       "expressions": {
-        "normal": "img/sule_normal.png",
-        "saskin": "img/sule_saskin.png",
-        "mutlu": "img/sule_mutlu.png",
-        "kararli": "img/sule_kararli.png"
+        "normal": "sule_normal.png",
+        "saskin": "sule_saskin.png",
+        "mutlu": "sule_mutlu.png",
+        "kararli": "sule_kararli.png"
       }
     },
     "onur": {
       "name": "Onur",
       "color": "#81C784",
       "expressions": {
-        "normal": "img/onur_normal.png",
-        "saskin": "img/onur_saskin.png",
-        "mutlu": "img/onur_mutlu.png",
-        "kararli": "img/onur_kararli.png"
+        "normal": "onur_normal.png",
+        "saskin": "onur_saskin.png",
+        "mutlu": "onur_mutlu.png",
+        "kararli": "onur_kararli.png"
       }
     },
     "enes": {
       "name": "Enes",
       "color": "#AED581",
       "expressions": {
-        "normal": "img/enes_normal.png",
-        "saskin": "img/enes_saskin.png",
-        "mutlu": "img/enes_mutlu.png",
-        "kararli": "img/enes_kararli.png"
+        "normal": "enes_normal.png",
+        "saskin": "enes_saskin.png",
+        "mutlu": "enes_mutlu.png",
+        "kararli": "enes_kararli.png"
       }
     },
     "sedat": {
       "name": "Sedat",
       "color": "#7986CB",
       "expressions": {
-        "normal": "img/sedat_normal.png",
-        "saskin": "img/sedat_saskin.png",
-        "mutlu": "img/sedat_mutlu.png",
-        "kararli": "img/sedat_kararli.png"
+        "normal": "sedat_normal.png",
+        "saskin": "sedat_saskin.png",
+        "mutlu": "sedat_mutlu.png",
+        "kararli": "sedat_kararli.png"
       }
     },
     "talha": {
       "name": "Talha",
       "color": "#4DB6AC",
       "expressions": {
-        "normal": "img/talha_normal.png",
-        "kararli": "img/talha_kararli.png",
-        "mutlu": "img/talha_mutlu.png",
-        "saskin": "img/talha_saskin.png"
+        "normal": "talha_normal.png",
+        "kararli": "talha_kararli.png",
+        "mutlu": "talha_mutlu.png",
+        "saskin": "talha_saskin.png"
       }
     },
     "musteri": {
       "name": "Penti Ekibi",
       "color": "#E57373",
       "expressions": {
-        "normal": "img/musteri_normal.png",
-        "saskin": "img/musteri_saskin.png",
-        "mutlu": "img/musteri_mutlu.png"
+        "normal": "musteri_normal.png",
+        "saskin": "musteri_saskin.png",
+        "mutlu": "musteri_mutlu.png"
       }
     },
     "karabocek": {
       "name": "Kara Böcek",
       "color": "#212121",
       "expressions": {
-        "normal": "img/karabocek.png"
+        "normal": "karabocek.png"
       }
     }
   },
   "backgrounds": {
-    "ofis_aksam": "bg/ofis_aksam.jpg",
-    "test_masasi": "bg/test_masasi.jpg",
-    "log_odasi": "bg/log_odasi.jpg",
-    "fe_masasi": "bg/fe_masasi.jpg",
-    "kriz_masasi": "bg/kriz_masasi.jpg",
-    "sabah": "bg/sabah.jpg",
-    "kriz_masasi_ok": "bg/kriz_masasi_ok.jpg",
-    "ofis_giris": "bg/ofis_giris.jpg"
+    "ofis_aksam": "ofis_aksam.jpg",
+    "test_masasi": "test_masasi.jpg",
+    "log_odasi": "log_odasi.jpg",
+    "fe_masasi": "fe_masasi.jpg",
+    "kriz_masasi": "kriz_masasi.jpg",
+    "sabah": "sabah.jpg",
+    "kriz_masasi_ok": "kriz_masasi_ok.jpg",
+    "ofis_giris": "ofis_giris.jpg"
   },
   "scenes": {
     "s0": {
