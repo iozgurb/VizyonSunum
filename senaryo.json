@@ -2,7 +2,8 @@
   "meta": {
     "title": "Operasyon Kara Böcek",
     "subtitle": "Bu hikâye kurgudur. Benzerlikler tamamen tesadüf… belki.",
-    "start": "s0"
+    "start": "s0",
+    "surum": 1797343727
   },
   "characters": {
     "hakan": {
@@ -558,6 +559,31 @@
           "character": "karabocek",
           "expression": "normal",
           "text": "Kampanyanız güzel görünüyor. Yazık olacak. — 🪲"
+        },
+        {
+          "type": "narration",
+          "text": "Mesajın altında karışık harfler belirdi…"
+        },
+        {
+          "type": "word",
+          "id": "kelime1",
+          "title": "KARA BÖCEK'İN ŞİFRELİ MESAJI",
+          "prompt": "Harfleri doğru sıraya dizin: Kara Böcek'in sıradaki hedefi ne?",
+          "letters": [
+            "E",
+            "M",
+            "Ö",
+            "E",
+            "D"
+          ],
+          "answer": "ÖDEME",
+          "success": "✅ Hedef: ÖDEME"
+        },
+        {
+          "type": "dialog",
+          "character": "hakan",
+          "expression": "kararli",
+          "text": "Ödeme adımı… Hedefleri belli oldu. Herkes ödeme akışına odaklansın!"
         }
       ],
       "music": "action"
