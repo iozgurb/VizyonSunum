@@ -39,6 +39,16 @@
   .stats { display:flex; justify-content:center; gap:10px; margin-top:14px; flex-wrap:wrap; }
   .err { color:#f87171; font-size:14px; min-height:20px; }
   .pulse { animation:pulse 1.6s infinite; } @keyframes pulse { 50% { opacity:.45; } }
+  .wslots, .wtiles { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:12px 0; }
+  .ws { width:46px; height:52px; border-radius:10px; border:2px dashed #475569; display:grid; place-items:center; font-size:24px; font-weight:900; }
+  .ws.f { border-style:solid; border-color:#60a5fa; background:#1e3a5f; }
+  .wt { width:52px; height:56px; border-radius:12px; background:#fde68a; color:#1f2937; font-size:26px; font-weight:900; box-shadow:0 4px 0 #b45309; }
+  .wt:disabled { opacity:.25; box-shadow:none; transform:translateY(4px); }
+  .wrow { display:flex; gap:10px; margin-top:6px; } .wrow button { flex:1; padding:13px; border-radius:12px; font-weight:800; font-size:16px; background:#273048; color:var(--ink); }
+  .shake { animation:shake .4s; } @keyframes shake { 25%,75% { transform:translateX(-8px); } 50% { transform:translateX(8px); } }
+  .back { margin-top:18px; padding:12px 18px; border-radius:12px; background:#273048; color:var(--ink); font-weight:800; font-size:16px; }
+  .back span { font-weight:500; color:var(--muted); font-size:14px; }
+  .back:disabled { opacity:.5; }
   .link { background:none; color:var(--muted); text-decoration:underline; font-size:14px; margin-top:14px; }
 </style>
 </head>
@@ -48,7 +58,7 @@
 <script>
 {
 const SB_URL = "https://eutmpncaklsjkcerpkqa.supabase.co", SB_KEY = "sb_publishable_dnNFID3uB5BgdgLNFFx7CA_jf2JEvoL";
-const SORULAR = {"bulmaca1": {"soru": "Kart okunamadı. Şifre: bu yıl Penti'de bizi en çok uğraştıran konu", "ipucu": "🕵️ 🔓 🛡️ 🐞", "secenekler": [{"k": "A", "label": "Masterpass versiyon 2"}, {"k": "B", "label": "Click and Collect Sipariş İadesi"}, {"k": "C", "label": "Pentilook versiyon 2"}, {"k": "D", "label": "Penetration test Güvenlik Maddeleri"}]}, "bulmaca2": {"soru": "Bu emojiler bu yıl çıktığımız projelerden hangisi?", "ipucu": "⭐ 📝 🧑‍💼 💬", "secenekler": [{"k": "A", "label": "Koleksiyon Sayfaları"}, {"k": "B", "label": "Çoklu Alım Kampanya Gösterimleri"}, {"k": "C", "label": "Değerlendirme Özeti ve Satış Danışmanı Yorumları"}, {"k": "D", "label": "PDP Entity Alanları"}]}, "karar1": {"soru": "Hakan ne yapsın?", "secenekler": [{"k": "A", "label": "Emin olmasam da hemen gruba haber vereyim, gerekirse yanlış alarm olsun"}, {"k": "B", "label": "Önce 5 dakika daha veri toplayayım, ekibi boş yere paniğe sokmayayım"}]}, "karar2": {"soru": "İrem ve Şule ne yapsın?", "secenekler": [{"k": "A", "label": "Vakit kaybetmeden \"ödemeler çalışmıyor\" diye hemen bildirelim"}, {"k": "B", "label": "Birkaç dakika ayırıp hangi adımda, hangi cihazda, hangi hatayla reddedildiğini raporlayalım"}]}, "karar3": {"soru": "FE ekibi ne yapsın?", "secenekler": [{"k": "A", "label": "Düzeltmeyi önce İrem ve Şule test etsin, sonra canlıya alalım"}, {"k": "B", "label": "Müşteriler ödeme yapamıyor, her dakika kayıp: düzeltmeyi hemen canlıya alalım"}]}};
+const SORULAR = {"bulmaca1": {"soru": "Kart okunamadı. Şifre: bu yıl Penti'de bizi en çok uğraştıran konu", "ipucu": "🕵️ 🔓 🛡️ 🐞", "secenekler": [{"k": "A", "label": "Masterpass versiyon 2"}, {"k": "B", "label": "Click and Collect Sipariş İadesi"}, {"k": "C", "label": "Pentilook versiyon 2"}, {"k": "D", "label": "Penetration test Güvenlik Maddeleri"}]}, "bulmaca2": {"soru": "Bu emojiler bu yıl çıktığımız projelerden hangisi?", "ipucu": "⭐ 📝 🧑‍💼 💬", "secenekler": [{"k": "A", "label": "Koleksiyon Sayfaları"}, {"k": "B", "label": "Çoklu Alım Kampanya Gösterimleri"}, {"k": "C", "label": "Değerlendirme Özeti ve Satış Danışmanı Yorumları"}, {"k": "D", "label": "PDP Entity Alanları"}]}, "karar1": {"soru": "Hakan ne yapsın?", "secenekler": [{"k": "A", "label": "Emin olmasam da hemen gruba haber vereyim, gerekirse yanlış alarm olsun"}, {"k": "B", "label": "Önce 5 dakika daha veri toplayayım, ekibi boş yere paniğe sokmayayım"}]}, "karar2": {"soru": "İrem ve Şule ne yapsın?", "secenekler": [{"k": "A", "label": "Vakit kaybetmeden \"ödemeler çalışmıyor\" diye hemen bildirelim"}, {"k": "B", "label": "Birkaç dakika ayırıp hangi adımda, hangi cihazda, hangi hatayla reddedildiğini raporlayalım"}]}, "kelime1": {"tip": "kelime", "soru": "Harfleri doğru sıraya dizin: Kara Böcek'in sıradaki hedefi ne?", "harfler": ["E", "M", "Ö", "E", "D"], "uzunluk": 5}, "karar3": {"soru": "FE ekibi ne yapsın?", "secenekler": [{"k": "A", "label": "Düzeltmeyi önce İrem ve Şule test etsin, sonra canlıya alalım"}, {"k": "B", "label": "Müşteriler ödeme yapamıyor, her dakika kayıp: düzeltmeyi hemen canlıya alalım"}]}};
 const app = document.getElementById("app"), meEl = document.getElementById("me");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = {
@@ -67,7 +77,7 @@ if (!cihaz) { cihaz = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-
 const S = { kid: store.get("kid"), tur: +store.get("tur") || 0, ad: store.get("ad") || "", answered: {}, results: {}, screen: "", d: null, local: { soru: null, end: 0 }, skor: null };
 try { S.answered = JSON.parse(store.get("ans") || "{}"); } catch (e) {}
 
-function render(html, key) { if (S.screen === key) return; S.screen = key; app.innerHTML = html; }
+function render(html, key) { if (S.screen === key) return false; S.screen = key; app.innerHTML = html; return true; }
 function showMe() {
   if (!S.kid) { meEl.hidden = true; return; }
   meEl.hidden = false; meEl.innerHTML = `${esc(S.ad)}${S.skor ? ` · <b>${S.skor.puan}</b> puan` : ""}`;
@@ -93,11 +103,60 @@ function joinScreen(msg = "") {
 }
 
 function waitScreen() {
-  render(`<div class="card center"><div class="big pulse">👀</div><h1>Gözün ekranda!</h1><p class="m">Soru geldiğinde burada belirecek.</p></div>`, "wait");
+  const canBack = S.d && !S.d.basladi;
+  const ok = render(`<div class="card center"><div class="big pulse">👀</div><h1>Gözün ekranda!</h1><p class="m">Soru geldiğinde burada belirecek.</p>
+    ${canBack ? `<button class="back" id="back">← Geri <span>(ismini değiştir)</span></button><div class="err" id="err"></div>` : ""}</div>`, "wait" + (canBack ? "1" : "0"));
+  if (ok && canBack) document.getElementById("back").onclick = leave;
+}
+async function leave() {
+  const b = document.getElementById("back"); if (b) b.disabled = true;
+  try {
+    const r = await rpc("ayril", { p_katilimci: S.kid });
+    if (r.ok) { forget(); joinScreen(); return; }
+    const e = document.getElementById("err"); if (e) e.textContent = "Sunum başladı, artık değiştirilemez.";
+  } catch (err) { const e = document.getElementById("err"); if (e) e.textContent = "Bağlantı sorunu, tekrar dene."; if (b) b.disabled = false; }
+}
+
+function wordScreen(id, q) {
+  if (S.answered[id]) {
+    render(`<div class="card center"><div class="big">🔓</div><h1>Çözdün: ${esc(S.answered[id])}</h1><p class="m">Süre bitince puanını göreceksin.</p><div class="timer"><i id="bar"></i></div></div>`, "sent" + id);
+    return;
+  }
+  if (!render(`<div class="card"><div class="q">${esc(q.soru)}</div><div class="timer"><i id="bar"></i></div>
+    <div class="wslots" id="ws">${Array.from({ length: q.uzunluk }, () => '<span class="ws"></span>').join("")}</div>
+    <div class="wtiles">${q.harfler.map((h, i) => `<button class="wt" data-i="${i}">${esc(h)}</button>`).join("")}</div>
+    <div class="wrow"><button id="wdel">⌫ Sil</button><button id="wclr">Temizle</button></div>
+    <div class="err" id="err"></div></div>`, "q" + id)) return;
+  const picks = [];
+  const draw = () => {
+    app.querySelectorAll(".ws").forEach((s, i) => { s.textContent = picks[i] != null ? q.harfler[picks[i]] : ""; s.classList.toggle("f", picks[i] != null); });
+    app.querySelectorAll(".wt").forEach(b => b.disabled = picks.includes(+b.dataset.i));
+  };
+  const send = async () => {
+    const w = picks.map(i => q.harfler[i]).join("");
+    app.querySelectorAll(".wt").forEach(b => b.disabled = true);
+    try {
+      const r = await rpc("kelime_ver", { p_katilimci: S.kid, p_soru: id, p_kelime: w });
+      if (r.ok) { S.answered[id] = w; store.set("ans", JSON.stringify(S.answered)); if (navigator.vibrate) navigator.vibrate(60); S.screen = ""; wordScreen(id, q); return; }
+      if (r.neden === "katilimci") return forget();
+      const e = document.getElementById("err");
+      if (r.neden === "yanlis") { e.textContent = "Olmadı 🙃 Tekrar dene!"; const ws = document.getElementById("ws"); ws.classList.remove("shake"); void ws.offsetWidth; ws.classList.add("shake"); if (navigator.vibrate) navigator.vibrate([30, 40, 30]); }
+      else e.textContent = "Süre doldu ⏱";
+    } catch (err) { document.getElementById("err").textContent = "Bağlantı sorunu, tekrar dene."; }
+    picks.length = 0; draw();
+  };
+  app.querySelectorAll(".wt").forEach(b => b.onclick = () => {
+    if (picks.length >= q.uzunluk) return;
+    picks.push(+b.dataset.i); draw(); document.getElementById("err").textContent = "";
+    if (picks.length === q.uzunluk) send();
+  });
+  document.getElementById("wdel").onclick = () => { picks.pop(); draw(); };
+  document.getElementById("wclr").onclick = () => { picks.length = 0; draw(); };
 }
 
 function questionScreen(id) {
   const q = SORULAR[id]; if (!q) return waitScreen();
+  if (q.tip === "kelime") return wordScreen(id, q);
   if (S.answered[id]) {
     render(`<div class="card center"><div class="big">📨</div><h1>Cevabın alındı: ${esc(S.answered[id])}</h1><p class="m">Süre bitince sonucu göreceksin.</p><div class="timer"><i id="bar"></i></div></div>`, "sent" + id);
   } else {
@@ -105,7 +164,7 @@ function questionScreen(id) {
       <div class="timer"><i id="bar"></i></div>
       <div class="opts">${q.secenekler.map(o => `<button class="opt" data-k="${o.k}"><span class="k">${o.k}</span><span>${esc(o.label)}</span></button>`).join("")}</div>
       <div class="err" id="err"></div></div>`, "q" + id);
-    app.querySelectorAll(".opt").forEach(b => b.onclick = () => answer(id, b.dataset.k));
+    app.querySelectorAll(".opt").forEach(b => { if (!b.onclick) b.onclick = () => answer(id, b.dataset.k); });
   }
 }
 
@@ -129,7 +188,8 @@ async function resultScreen(id) {
     catch (e) { return; }
   }
   const r = S.results[id];
-  const head = r.cevap == null ? `<div class="big">😴</div><div class="res">Bu soruyu kaçırdın</div><p class="m center">Doğru cevap: ${esc(r.dogru_cevap)}</p>`
+  const isWord = SORULAR[id] && SORULAR[id].tip === "kelime";
+  const head = r.cevap == null ? `<div class="big">${isWord ? "😅" : "😴"}</div><div class="res">${isWord ? "Bu sefer çözemedin" : "Bu soruyu kaçırdın"}</div><p class="m center">Doğru ${isWord ? "kelime" : "cevap"}: ${esc(r.dogru_cevap)}</p>`
     : r.dogru ? `<div class="big">✅</div><div class="res ok">Doğru! +${r.puan}</div>`
     : `<div class="big">❌</div><div class="res no">Yanlış</div><p class="m center">Doğru cevap: ${esc(r.dogru_cevap)}</p>`;
   const sk = r.skor ? `<div class="stats"><span class="chip">Toplam <b>${r.skor.puan}</b></span><span class="chip">Sıra <b>${r.skor.sira}</b> / ${r.skor.kisi}</span></div>` : "";

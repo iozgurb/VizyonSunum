@@ -151,6 +151,8 @@ if (/^https?:$/.test(location.protocol) && !/\/$|\.html?$/i.test(location.pathna
   .jp-t { font-size:1.9cqw; font-weight:800; margin-top:1cqh; }
   .jp-u { font-size:1.1cqw; color:#4b5563; word-break:break-all; margin-top:.5cqh; }
   .jp-n { font-size:1.6cqw; margin-top:1cqh; } .jp-n b { color:#dc2626; font-size:2.2cqw; }
+  .jp-r { margin-top:1.4cqh; width:100%; padding:.9cqh 0; border:0; border-radius:.8cqw; background:#f3f4f6; color:#4b5563; font:600 1.15cqw "Segoe UI", Arial, sans-serif; cursor:pointer; }
+  .jp-r:hover { background:#e5e7eb; } .jp-r.arm { background:#fee2e2; color:#b91c1c; }
   #center.online .ttl { margin-right:30cqw; }
   .lb { position:relative; width:84cqw; }
   .lb-h { font-size:4.2cqw; font-weight:900; margin-bottom:2cqh; }
@@ -3267,7 +3269,24 @@ function loadQR() { return Promise.resolve(window.qrcode || null); }
 let JOIN_POLL = 0;
 async function joinPanel(host) {
   host.innerHTML = `<div class="jp"><div class="jp-qr" id="jpqr">QR</div><div class="jp-t">📱 Telefonunla katıl</div>
-    <div class="jp-u">${ONLINE.aud.replace(/^https?:\/\//, "")}</div><div class="jp-n">Katılan: <b id="jpn">0</b></div></div>`;
+    <div class="jp-u">${ONLINE.aud.replace(/^https?:\/\//, "")}</div><div class="jp-n">Katılan: <b id="jpn">0</b></div>
+    <button class="jp-r" id="jpr">🔄 Katılımcıları sıfırla</button></div>`;
+  const rb = $("jpr");
+  rb.addEventListener("click", ev => {
+    ev.stopPropagation();
+    if (!rb.dataset.arm) {
+      rb.dataset.arm = "1"; rb.textContent = "⚠️ Emin misiniz? Tekrar tıklayın"; rb.classList.add("arm");
+      setTimeout(() => { if (rb.isConnected) { delete rb.dataset.arm; rb.textContent = "🔄 Katılımcıları sıfırla"; rb.classList.remove("arm"); } }, 3500);
+      return;
+    }
+    delete rb.dataset.arm; rb.disabled = true; rb.textContent = "Sıfırlanıyor…";
+    ONLINE.sunum("yeni_tur").then(r => {
+      if (!r.ok) { toast("PIN hatalı"); return; }
+      MINI.list = []; MINI.prev = {}; miniShow();
+      if ($("jpn")) $("jpn").textContent = "0";
+      toast("Katılımcılar ve puanlar sıfırlandı");
+    }).catch(() => toast("Bağlantı yok")).finally(() => { if (rb.isConnected) { rb.disabled = false; rb.textContent = "🔄 Katılımcıları sıfırla"; rb.classList.remove("arm"); } });
+  });
   const q = await loadQR(), box = $("jpqr");
   if (q && box) { const g = q(0, "M"); g.addData(ONLINE.aud); g.make(); box.innerHTML = g.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
   clearInterval(JOIN_POLL);
