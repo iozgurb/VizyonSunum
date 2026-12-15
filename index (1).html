@@ -1,0 +1,3672 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<script>/* adres "/" ile bitmiyorsa düzelt: görseller ve QR doğru klasörü bulsun */
+if (/^https?:$/.test(location.protocol) && !/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + "/" + location.search + location.hash);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operasyon Kara Böcek</title>
+<meta name="claude:search" content="Klavyeyle ilerletilen, dallanan bir visual novel oynatıcısı. Karakter portreleri, diyalog kutusu, grup sohbeti ekranı, ara sahne videoları ve seyircinin A ya da B ile karar verdiği seçim ekranları içerir. Koyu, gerilim temalı bir sahne sunumu.">
+<style>
+  :root { --ink:#f4f6fb; --muted:#9aa3b8; --panel:rgba(10,13,22,.86); --line:rgba(255,255,255,.12); --red:#ff4d5e; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; background:#05070c; color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, Roboto, sans-serif; overflow:hidden; }
+  body { display:grid; place-items:center; }
+  #stage { position:relative; width:min(100vw, 177.78vh); height:min(100vh, 56.25vw); overflow:hidden; container-type:size; cursor:pointer; user-select:none; }
+  .layer { position:absolute; inset:0; display:none; }
+  .layer.on { display:flex; }
+
+  /* background */
+  #bg { position:absolute; inset:0; background-size:cover; background-position:center; transition:background .6s; }
+  #bg::after { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.18)); }
+  #bgLabel { position:absolute; top:2cqh; left:2cqw; font-size:1.3cqw; color:rgba(255,255,255,.35); letter-spacing:.1em; text-transform:uppercase; }
+
+  /* portrait */
+  #portrait { position:absolute; left:4cqw; bottom:27cqh; width:22cqw; height:52cqh; display:none; }
+  #portrait.on { display:block; animation:rise .35s ease-out; }
+  #portrait .ph { position:absolute; inset:0; border-radius:2cqw; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1cqh; border:.3cqw solid rgba(255,255,255,.25); box-shadow:0 2cqh 5cqh rgba(0,0,0,.5); }
+  #portrait .ph .ini { font-size:8cqw; font-weight:800; line-height:1; }
+  #portrait .ph .emo { font-size:5cqw; }
+  #portrait .ph .tag { font-size:1.2cqw; opacity:.8; }
+  #portrait img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:bottom; display:none; }
+  #portrait.has-img img { display:block; }
+  #portrait.has-img .ph { display:none; }
+  #portrait.evil .ph { box-shadow:0 0 6cqw rgba(255,40,60,.6); border-color:var(--red); }
+
+  /* dialog */
+  #dialog { position:absolute; left:3cqw; right:3cqw; bottom:3cqh; min-height:22cqh; background:var(--panel); border:1px solid var(--line); border-radius:1.4cqw; padding:3.5cqh 2.5cqw 2.5cqh; display:none; backdrop-filter:blur(6px); }
+  #dialog.on { display:block; }
+  #dialog .name { position:absolute; top:-2.6cqh; left:2cqw; padding:.8cqh 1.4cqw; border-radius:.8cqw; font-weight:700; font-size:1.7cqw; color:#0b0d12; }
+  #dialog .text { font-size:2.3cqw; line-height:1.45; }
+  #dialog.evil { border-color:var(--red); box-shadow:0 0 4cqw rgba(255,40,60,.35); }
+  #dialog.evil .text { color:#ffb3ba; font-family:"Courier New", monospace; }
+  .caret { display:inline-block; width:.6em; animation:blink 1s steps(1) infinite; }
+
+  /* center text screens */
+  #center { align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:0 10cqw; }
+  #center .title { font-size:7cqw; font-weight:900; letter-spacing:-.02em; text-shadow:0 0 4cqw rgba(255,77,94,.5); }
+  #center .sub { margin-top:2cqh; font-size:1.8cqw; color:var(--muted); }
+  #center .narr { font-size:3cqw; font-style:italic; font-weight:700; line-height:1.4; color:#fff; background:rgba(10,13,22,.85); border:1px solid rgba(255,255,255,.15); border-radius:1.4cqw; padding:3cqh 3.5cqw; max-width:75cqw; box-shadow:0 2cqh 6cqh rgba(0,0,0,.35); backdrop-filter:blur(6px); animation:fade .6s; }
+  #center .end { font-size:4.2cqw; font-weight:800; line-height:1.3; animation:fade .8s; }
+  #center .hint { margin-top:5cqh; font-size:1.4cqw; color:var(--muted); animation:pulse 2s infinite; }
+  #center .list-title { font-size:4cqw; font-weight:800; margin-bottom:4cqh; }
+  #center ul { list-style:none; text-align:left; }
+  #center li { font-size:2.5cqw; margin:1.6cqh 0; padding:1.4cqh 2cqw; background:var(--panel); border:1px solid rgba(120,220,160,.4); border-radius:1cqw; animation:shield .5s ease-out; }
+  #center li::before { content:"🛡️  "; }
+  .dim { position:absolute; inset:0; background:rgba(0,0,0,.45); }
+
+  /* media */
+  #media { align-items:center; justify-content:center; flex-direction:column; background:rgba(0,0,0,.6); }
+  #media img, #media video, #media svg { max-width:80cqw; max-height:70cqh; border-radius:1cqw; box-shadow:0 2cqh 6cqh rgba(0,0,0,.6); }
+  #media video { width:80cqw; background:#000; }
+  #media .cap { margin-top:2cqh; font-size:1.8cqw; color:var(--muted); }
+  #media .vph { width:60cqw; height:34cqh; border:.3cqw dashed rgba(255,255,255,.3); border-radius:1.5cqw; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.5cqh; font-size:2cqw; color:var(--muted); background:rgba(255,255,255,.03); }
+  #media .vph b { font-size:6cqw; }
+
+  /* chat */
+  #chat { align-items:center; justify-content:center; background:rgba(0,0,0,.5); }
+  .phone { width:40cqw; height:88cqh; background:#0e1621; border-radius:2.5cqw; border:.5cqw solid #222c3a; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 3cqh 8cqh rgba(0,0,0,.7); }
+  .phone header { padding:2cqh 1.5cqw; background:#17212b; font-weight:700; font-size:1.8cqw; border-bottom:1px solid #000; }
+  .msgs { flex:1; padding:2cqh 1.2cqw; display:flex; flex-direction:column; justify-content:flex-end; gap:1.4cqh; overflow:hidden; }
+  .msg { display:flex; gap:.8cqw; align-items:flex-end; }
+  .msg .av { flex:none; width:3.4cqw; height:3.4cqw; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:1.4cqw; color:#0b0d12; }
+  .msg .bub { background:#182533; border-radius:1.2cqw 1.2cqw 1.2cqw .3cqw; padding:1.1cqh 1.1cqw; max-width:32cqw; }
+  .msg .who { font-size:1.15cqw; font-weight:700; margin-bottom:.4cqh; }
+  .msg .t { font-size:1.55cqw; line-height:1.35; }
+  .msg.new { animation:pop .35s ease-out; }
+
+  /* choice */
+  #choice { flex-direction:column; align-items:center; justify-content:center; gap:5cqh; background:rgba(0,0,0,.55); }
+  #choice .q { font-size:4cqw; font-weight:800; text-align:center; }
+  #choice .badge { font-size:1.5cqw; letter-spacing:.2em; color:#ffd166; text-transform:uppercase; }
+  #choice .opts { display:flex; gap:3cqw; }
+  .opt { width:38cqw; min-height:26cqh; padding:3cqh 2cqw; border-radius:1.6cqw; background:var(--panel); border:.3cqw solid var(--line); display:flex; flex-direction:column; gap:2cqh; transition:transform .2s, border-color .2s; }
+  .opt:hover { transform:translateY(-.6cqh); }
+  .opt .k { width:5cqw; height:5cqw; border-radius:1cqw; display:grid; place-items:center; font-size:3cqw; font-weight:900; color:#0b0d12; }
+  .opt.A .k { background:#4FC3F7; } .opt.B .k { background:#FFB74D; }
+  .opt .l { font-size:2.2cqw; line-height:1.35; }
+  .opt .bar { height:1.4cqh; border-radius:1cqh; background:rgba(255,255,255,.08); overflow:hidden; display:none; }
+  .opt .bar i { display:block; height:100%; width:0; transition:width .5s; }
+  .opt.A .bar i { background:#4FC3F7; } .opt.B .bar i { background:#FFB74D; }
+  .opt .pct { font-size:1.6cqw; color:var(--muted); display:none; }
+  #choice.votes .bar, #choice.votes .pct { display:block; }
+  .opt.picked { border-color:#fff; transform:scale(1.04); }
+  .opt.correct { border-color:#22c55e; background:rgba(22,101,52,.92); box-shadow:0 0 4cqw rgba(34,197,94,.55); transform:scale(1.06); }
+  .opt.correct .k { background:#22c55e; }
+
+  #cut { background:#000; }
+  #bg { transition:filter .5s; }
+  #stage.evil #bg { filter:brightness(.3) saturate(.5) hue-rotate(-15deg); }
+  #stage.evil #bg::after { background:radial-gradient(ellipse at 20% 70%, rgba(255,30,60,.35), rgba(0,0,0,.6)); animation:flick 2.4s infinite; }
+  @keyframes flick { 0%,100% { opacity:1; } 47% { opacity:1; } 48% { opacity:.6; } 50% { opacity:1; } 72% { opacity:.8; } 73% { opacity:1; } }
+  #cut canvas { width:100%; height:100%; display:block; }
+
+
+  /* puzzle (kapı paneli) */
+  #puzzle { align-items:center; justify-content:center; background:rgba(10,13,22,.55); }
+  .pz { width:62cqw; background:#1b1f2c; border:.4cqw solid #2d3142; border-radius:2cqw; padding:3cqh 3cqw; box-shadow:0 3cqh 8cqh rgba(0,0,0,.6); text-align:center; }
+  .pz.shake { animation:pzshake .45s; }
+  .pz .hd { display:flex; align-items:center; justify-content:center; gap:1cqw; font-size:1.8cqw; font-weight:800; color:#9aa3b8; letter-spacing:.05em; }
+  .pz .led { width:1.2cqw; height:1.2cqw; border-radius:50%; background:#ef4444; box-shadow:0 0 1.5cqw #ef4444; }
+  .pz.ok .led { background:#22c55e; box-shadow:0 0 1.5cqw #22c55e; }
+  .pz .msg { margin-top:1.5cqh; font-size:1.8cqw; color:#e5e7eb; }
+  .pz .clue { margin:2.5cqh 0; padding:2cqh 0; font-size:6.5cqw; letter-spacing:1.2cqw; background:#0f1320; border-radius:1.4cqw; border:1px solid #2d3142; }
+  .pz .grid { display:grid; grid-template-columns:1fr 1fr; gap:1.6cqw; }
+  .pz .o { display:flex; align-items:center; gap:1.2cqw; padding:2cqh 1.5cqw; border-radius:1.2cqw; background:#262c3d; border:.3cqw solid #384055; color:#f4f6fb; font-size:1.9cqw; line-height:1.25; font-weight:600; text-align:left; transition:all .2s; }
+  .pz .o .k { flex:none; width:4cqw; height:4cqw; border-radius:.8cqw; display:grid; place-items:center; background:#60a5fa; color:#0b0d12; font-weight:900; font-size:2.2cqw; }
+  .pz .o.bad { opacity:.35; border-color:#ef4444; text-decoration:line-through; }
+  .pz .o.good { background:rgba(22,101,52,.95); border-color:#22c55e; box-shadow:0 0 3cqw rgba(34,197,94,.6); transform:scale(1.04); }
+  .pz .o.good .k { background:#22c55e; }
+  .pz .st { margin-top:2.2cqh; font-size:2cqw; font-weight:800; min-height:3cqh; }
+  @keyframes pzshake { 20%,60% { transform:translateX(-1.2cqw); } 40%,80% { transform:translateX(1.2cqw); } }
+
+
+  /* credits */
+  #credits { background:rgba(5,7,12,.9); overflow:hidden; }
+  #credits .roll { position:absolute; left:0; right:0; top:100%; text-align:center; will-change:transform; }
+  .cr-h1 { font-size:5.2cqw; font-weight:900; letter-spacing:-.01em; text-shadow:0 0 4cqw rgba(255,77,94,.45); }
+  .cr-sub { font-size:1.8cqw; color:var(--muted); margin-top:1cqh; }
+  .cr-sec { margin:9cqh 0 2.5cqh; font-size:1.6cqw; letter-spacing:.3em; color:#ffd166; font-weight:800; }
+  .cr-row { display:flex; align-items:center; justify-content:center; gap:1.6cqw; margin:2.2cqh 0; }
+  .cr-row img { width:6.5cqw; height:6.5cqw; border-radius:50%; object-fit:cover; object-position:50% 15%; background:#1b1f2c; border:.25cqw solid rgba(255,255,255,.25); }
+  .cr-txt { text-align:left; min-width:22cqw; }
+  .cr-name { font-size:2.7cqw; font-weight:700; }
+  .cr-role { font-size:1.6cqw; color:var(--muted); }
+  .cr-t { display:grid; grid-template-columns:1fr auto 1fr; gap:1.5cqw; align-items:baseline; font-size:2.2cqw; margin:2cqh 10cqw; }
+  .cr-t .l { text-align:right; } .cr-t .d { color:#4b5563; } .cr-t .v { text-align:left; font-weight:800; color:#fde68a; }
+  .cr-end { margin:22cqh 0 0; font-size:3.6cqw; font-weight:800; }
+  .cr-end small { display:block; margin-top:1.5cqh; font-size:1.8cqw; font-weight:500; color:var(--muted); }
+
+
+  /* canlı oylama */
+  #vote { position:absolute; top:2cqh; right:2cqw; display:none; gap:2cqw; align-items:center; background:rgba(17,24,39,.94); border:1px solid rgba(255,255,255,.18); padding:1cqh 2.2cqw; border-radius:99px; font-size:2.1cqw; font-weight:800; z-index:7; box-shadow:0 1cqh 3cqh rgba(0,0,0,.4); }
+  #vote.last .vt-t { color:#f87171; animation:pulse .6s infinite; }
+  #vote .vt-n { color:#93c5fd; }
+  #live { position:absolute; left:1.5cqw; bottom:.6cqh; font-size:1cqw; z-index:7; pointer-events:none; }
+  #live.on { color:rgba(134,239,172,.7); } #live.off { color:rgba(252,165,165,.85); }
+  .pz .o .vc { margin-left:auto; font-size:1.5cqw; color:#bfdbfe; font-weight:700; white-space:nowrap; }
+  .jp { position:absolute; right:5cqw; top:50%; transform:translateY(-50%); width:24cqw; background:#fff; color:#111827; border-radius:1.6cqw; padding:2.2cqh 1.6cqw; text-align:center; box-shadow:0 2cqh 5cqh rgba(0,0,0,.5); }
+  .jp-qr { aspect-ratio:1; display:grid; place-items:center; color:#9ca3af; font-size:2cqw; }
+  .jp-qr svg { width:100%; height:auto; }
+  .jp-t { font-size:1.9cqw; font-weight:800; margin-top:1cqh; }
+  .jp-u { font-size:1.1cqw; color:#4b5563; word-break:break-all; margin-top:.5cqh; }
+  .jp-n { font-size:1.6cqw; margin-top:1cqh; } .jp-n b { color:#dc2626; font-size:2.2cqw; }
+  #center.online .ttl { margin-right:30cqw; }
+  .lb { position:relative; width:84cqw; }
+  .lb-h { font-size:4.2cqw; font-weight:900; margin-bottom:2cqh; }
+  .lb .m { font-size:2cqw; color:var(--muted); }
+  .pods { display:flex; align-items:flex-end; justify-content:center; gap:2cqw; }
+  .pd { width:21cqw; display:flex; flex-direction:column; align-items:stretch; animation:podrise .8s both; }
+  .pd.empty { visibility:hidden; }
+  .pd-n { font-size:2.5cqw; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pd-s { font-size:1.7cqw; color:#fde68a; margin-bottom:1cqh; }
+  .pd-b { display:grid; place-items:center; font-size:5cqw; border-radius:1.2cqw 1.2cqw 0 0; border:1px solid rgba(255,255,255,.2); }
+  .p1 .pd-b { height:27cqh; background:linear-gradient(#facc15,#a16207); }
+  .p2 .pd-b { height:20cqh; background:linear-gradient(#e5e7eb,#6b7280); }
+  .p3 .pd-b { height:15cqh; background:linear-gradient(#fb923c,#9a3412); }
+  .lrs { display:grid; grid-template-columns:1fr 1fr; gap:.9cqh 2.5cqw; margin-top:3cqh; font-size:1.8cqw; }
+  .lr { display:flex; gap:1cqw; background:var(--panel); padding:.8cqh 1.4cqw; border-radius:.8cqw; }
+  .lr b { margin-left:auto; color:#fde68a; }
+  @keyframes podrise { from { transform:translateY(12cqh); opacity:0; } }
+
+  /* rewind */
+  #rewind { align-items:center; justify-content:center; flex-direction:column; gap:3cqh; background:#0a0a0a; }
+  #rewind::before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 2px, transparent 2px 4px); animation:scan .25s linear infinite; }
+  #rewind .icon { font-size:12cqw; animation:shake .3s infinite; }
+  #rewind .rt { font-size:3cqw; font-weight:700; text-align:center; padding:0 10cqw; font-family:"Courier New", monospace; color:#e8e8e8; text-shadow:.3cqw 0 #ff004c, -.3cqw 0 #00e5ff; }
+
+  /* hud */
+  #hud { position:absolute; right:1.5cqw; bottom:.6cqh; font-size:1cqw; color:rgba(255,255,255,.3); pointer-events:none; }
+  #help { position:absolute; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:9; }
+  #help.on { display:flex; }
+  #help .box { background:#121722; border:1px solid var(--line); border-radius:1.5cqw; padding:4cqh 3cqw; font-size:1.8cqw; line-height:2; }
+  #help kbd { background:#222b3b; border-radius:.4cqw; padding:.2cqh .7cqw; font-family:inherit; font-weight:700; }
+  #toast { position:absolute; top:11cqh; left:50%; transform:translateX(-50%); background:#ffd166; color:#111; padding:1cqh 2cqw; border-radius:1cqw; font-weight:700; font-size:1.5cqw; display:none; z-index:8; }
+
+  @keyframes rise { from { transform:translateY(3cqh); opacity:0; } }
+  @keyframes fade { from { opacity:0; } }
+  @keyframes pop { from { transform:scale(.85); opacity:0; } }
+  @keyframes shield { from { transform:translateX(-4cqw); opacity:0; } }
+  @keyframes blink { 50% { opacity:0; } }
+  @keyframes pulse { 50% { opacity:.35; } }
+  @keyframes scan { to { transform:translateY(4px); } }
+  @keyframes shake { 25% { transform:translate(-.4cqw,.2cqh); } 75% { transform:translate(.4cqw,-.2cqh); } }
+</style>
+<script>/* qrcode-generator 1.4.4 · MIT License · Kazuhiko Arase */
+//---------------------------------------------------------------------
+//
+// QR Code Generator for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//  http://www.opensource.org/licenses/mit-license.php
+//
+// The word 'QR Code' is registered trademark of
+// DENSO WAVE INCORPORATED
+//  http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+
+var qrcode = function() {
+
+  //---------------------------------------------------------------------
+  // qrcode
+  //---------------------------------------------------------------------
+
+  /**
+   * qrcode
+   * @param typeNumber 1 to 40
+   * @param errorCorrectionLevel 'L','M','Q','H'
+   */
+  var qrcode = function(typeNumber, errorCorrectionLevel) {
+
+    var PAD0 = 0xEC;
+    var PAD1 = 0x11;
+
+    var _typeNumber = typeNumber;
+    var _errorCorrectionLevel = QRErrorCorrectionLevel[errorCorrectionLevel];
+    var _modules = null;
+    var _moduleCount = 0;
+    var _dataCache = null;
+    var _dataList = [];
+
+    var _this = {};
+
+    var makeImpl = function(test, maskPattern) {
+
+      _moduleCount = _typeNumber * 4 + 17;
+      _modules = function(moduleCount) {
+        var modules = new Array(moduleCount);
+        for (var row = 0; row < moduleCount; row += 1) {
+          modules[row] = new Array(moduleCount);
+          for (var col = 0; col < moduleCount; col += 1) {
+            modules[row][col] = null;
+          }
+        }
+        return modules;
+      }(_moduleCount);
+
+      setupPositionProbePattern(0, 0);
+      setupPositionProbePattern(_moduleCount - 7, 0);
+      setupPositionProbePattern(0, _moduleCount - 7);
+      setupPositionAdjustPattern();
+      setupTimingPattern();
+      setupTypeInfo(test, maskPattern);
+
+      if (_typeNumber >= 7) {
+        setupTypeNumber(test);
+      }
+
+      if (_dataCache == null) {
+        _dataCache = createData(_typeNumber, _errorCorrectionLevel, _dataList);
+      }
+
+      mapData(_dataCache, maskPattern);
+    };
+
+    var setupPositionProbePattern = function(row, col) {
+
+      for (var r = -1; r <= 7; r += 1) {
+
+        if (row + r <= -1 || _moduleCount <= row + r) continue;
+
+        for (var c = -1; c <= 7; c += 1) {
+
+          if (col + c <= -1 || _moduleCount <= col + c) continue;
+
+          if ( (0 <= r && r <= 6 && (c == 0 || c == 6) )
+              || (0 <= c && c <= 6 && (r == 0 || r == 6) )
+              || (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+            _modules[row + r][col + c] = true;
+          } else {
+            _modules[row + r][col + c] = false;
+          }
+        }
+      }
+    };
+
+    var getBestMaskPattern = function() {
+
+      var minLostPoint = 0;
+      var pattern = 0;
+
+      for (var i = 0; i < 8; i += 1) {
+
+        makeImpl(true, i);
+
+        var lostPoint = QRUtil.getLostPoint(_this);
+
+        if (i == 0 || minLostPoint > lostPoint) {
+          minLostPoint = lostPoint;
+          pattern = i;
+        }
+      }
+
+      return pattern;
+    };
+
+    var setupTimingPattern = function() {
+
+      for (var r = 8; r < _moduleCount - 8; r += 1) {
+        if (_modules[r][6] != null) {
+          continue;
+        }
+        _modules[r][6] = (r % 2 == 0);
+      }
+
+      for (var c = 8; c < _moduleCount - 8; c += 1) {
+        if (_modules[6][c] != null) {
+          continue;
+        }
+        _modules[6][c] = (c % 2 == 0);
+      }
+    };
+
+    var setupPositionAdjustPattern = function() {
+
+      var pos = QRUtil.getPatternPosition(_typeNumber);
+
+      for (var i = 0; i < pos.length; i += 1) {
+
+        for (var j = 0; j < pos.length; j += 1) {
+
+          var row = pos[i];
+          var col = pos[j];
+
+          if (_modules[row][col] != null) {
+            continue;
+          }
+
+          for (var r = -2; r <= 2; r += 1) {
+
+            for (var c = -2; c <= 2; c += 1) {
+
+              if (r == -2 || r == 2 || c == -2 || c == 2
+                  || (r == 0 && c == 0) ) {
+                _modules[row + r][col + c] = true;
+              } else {
+                _modules[row + r][col + c] = false;
+              }
+            }
+          }
+        }
+      }
+    };
+
+    var setupTypeNumber = function(test) {
+
+      var bits = QRUtil.getBCHTypeNumber(_typeNumber);
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[Math.floor(i / 3)][i % 3 + _moduleCount - 8 - 3] = mod;
+      }
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[i % 3 + _moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
+      }
+    };
+
+    var setupTypeInfo = function(test, maskPattern) {
+
+      var data = (_errorCorrectionLevel << 3) | maskPattern;
+      var bits = QRUtil.getBCHTypeInfo(data);
+
+      // vertical
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 6) {
+          _modules[i][8] = mod;
+        } else if (i < 8) {
+          _modules[i + 1][8] = mod;
+        } else {
+          _modules[_moduleCount - 15 + i][8] = mod;
+        }
+      }
+
+      // horizontal
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 8) {
+          _modules[8][_moduleCount - i - 1] = mod;
+        } else if (i < 9) {
+          _modules[8][15 - i - 1 + 1] = mod;
+        } else {
+          _modules[8][15 - i - 1] = mod;
+        }
+      }
+
+      // fixed module
+      _modules[_moduleCount - 8][8] = (!test);
+    };
+
+    var mapData = function(data, maskPattern) {
+
+      var inc = -1;
+      var row = _moduleCount - 1;
+      var bitIndex = 7;
+      var byteIndex = 0;
+      var maskFunc = QRUtil.getMaskFunction(maskPattern);
+
+      for (var col = _moduleCount - 1; col > 0; col -= 2) {
+
+        if (col == 6) col -= 1;
+
+        while (true) {
+
+          for (var c = 0; c < 2; c += 1) {
+
+            if (_modules[row][col - c] == null) {
+
+              var dark = false;
+
+              if (byteIndex < data.length) {
+                dark = ( ( (data[byteIndex] >>> bitIndex) & 1) == 1);
+              }
+
+              var mask = maskFunc(row, col - c);
+
+              if (mask) {
+                dark = !dark;
+              }
+
+              _modules[row][col - c] = dark;
+              bitIndex -= 1;
+
+              if (bitIndex == -1) {
+                byteIndex += 1;
+                bitIndex = 7;
+              }
+            }
+          }
+
+          row += inc;
+
+          if (row < 0 || _moduleCount <= row) {
+            row -= inc;
+            inc = -inc;
+            break;
+          }
+        }
+      }
+    };
+
+    var createBytes = function(buffer, rsBlocks) {
+
+      var offset = 0;
+
+      var maxDcCount = 0;
+      var maxEcCount = 0;
+
+      var dcdata = new Array(rsBlocks.length);
+      var ecdata = new Array(rsBlocks.length);
+
+      for (var r = 0; r < rsBlocks.length; r += 1) {
+
+        var dcCount = rsBlocks[r].dataCount;
+        var ecCount = rsBlocks[r].totalCount - dcCount;
+
+        maxDcCount = Math.max(maxDcCount, dcCount);
+        maxEcCount = Math.max(maxEcCount, ecCount);
+
+        dcdata[r] = new Array(dcCount);
+
+        for (var i = 0; i < dcdata[r].length; i += 1) {
+          dcdata[r][i] = 0xff & buffer.getBuffer()[i + offset];
+        }
+        offset += dcCount;
+
+        var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+        var rawPoly = qrPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+        var modPoly = rawPoly.mod(rsPoly);
+        ecdata[r] = new Array(rsPoly.getLength() - 1);
+        for (var i = 0; i < ecdata[r].length; i += 1) {
+          var modIndex = i + modPoly.getLength() - ecdata[r].length;
+          ecdata[r][i] = (modIndex >= 0)? modPoly.getAt(modIndex) : 0;
+        }
+      }
+
+      var totalCodeCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalCodeCount += rsBlocks[i].totalCount;
+      }
+
+      var data = new Array(totalCodeCount);
+      var index = 0;
+
+      for (var i = 0; i < maxDcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < dcdata[r].length) {
+            data[index] = dcdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      for (var i = 0; i < maxEcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < ecdata[r].length) {
+            data[index] = ecdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      return data;
+    };
+
+    var createData = function(typeNumber, errorCorrectionLevel, dataList) {
+
+      var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectionLevel);
+
+      var buffer = qrBitBuffer();
+
+      for (var i = 0; i < dataList.length; i += 1) {
+        var data = dataList[i];
+        buffer.put(data.getMode(), 4);
+        buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+        data.write(buffer);
+      }
+
+      // calc num max data.
+      var totalDataCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalDataCount += rsBlocks[i].dataCount;
+      }
+
+      if (buffer.getLengthInBits() > totalDataCount * 8) {
+        throw 'code length overflow. ('
+          + buffer.getLengthInBits()
+          + '>'
+          + totalDataCount * 8
+          + ')';
+      }
+
+      // end code
+      if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+        buffer.put(0, 4);
+      }
+
+      // padding
+      while (buffer.getLengthInBits() % 8 != 0) {
+        buffer.putBit(false);
+      }
+
+      // padding
+      while (true) {
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD0, 8);
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD1, 8);
+      }
+
+      return createBytes(buffer, rsBlocks);
+    };
+
+    _this.addData = function(data, mode) {
+
+      mode = mode || 'Byte';
+
+      var newData = null;
+
+      switch(mode) {
+      case 'Numeric' :
+        newData = qrNumber(data);
+        break;
+      case 'Alphanumeric' :
+        newData = qrAlphaNum(data);
+        break;
+      case 'Byte' :
+        newData = qr8BitByte(data);
+        break;
+      case 'Kanji' :
+        newData = qrKanji(data);
+        break;
+      default :
+        throw 'mode:' + mode;
+      }
+
+      _dataList.push(newData);
+      _dataCache = null;
+    };
+
+    _this.isDark = function(row, col) {
+      if (row < 0 || _moduleCount <= row || col < 0 || _moduleCount <= col) {
+        throw row + ',' + col;
+      }
+      return _modules[row][col];
+    };
+
+    _this.getModuleCount = function() {
+      return _moduleCount;
+    };
+
+    _this.make = function() {
+      if (_typeNumber < 1) {
+        var typeNumber = 1;
+
+        for (; typeNumber < 40; typeNumber++) {
+          var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, _errorCorrectionLevel);
+          var buffer = qrBitBuffer();
+
+          for (var i = 0; i < _dataList.length; i++) {
+            var data = _dataList[i];
+            buffer.put(data.getMode(), 4);
+            buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+            data.write(buffer);
+          }
+
+          var totalDataCount = 0;
+          for (var i = 0; i < rsBlocks.length; i++) {
+            totalDataCount += rsBlocks[i].dataCount;
+          }
+
+          if (buffer.getLengthInBits() <= totalDataCount * 8) {
+            break;
+          }
+        }
+
+        _typeNumber = typeNumber;
+      }
+
+      makeImpl(false, getBestMaskPattern() );
+    };
+
+    _this.createTableTag = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var qrHtml = '';
+
+      qrHtml += '<table style="';
+      qrHtml += ' border-width: 0px; border-style: none;';
+      qrHtml += ' border-collapse: collapse;';
+      qrHtml += ' padding: 0px; margin: ' + margin + 'px;';
+      qrHtml += '">';
+      qrHtml += '<tbody>';
+
+      for (var r = 0; r < _this.getModuleCount(); r += 1) {
+
+        qrHtml += '<tr>';
+
+        for (var c = 0; c < _this.getModuleCount(); c += 1) {
+          qrHtml += '<td style="';
+          qrHtml += ' border-width: 0px; border-style: none;';
+          qrHtml += ' border-collapse: collapse;';
+          qrHtml += ' padding: 0px; margin: 0px;';
+          qrHtml += ' width: ' + cellSize + 'px;';
+          qrHtml += ' height: ' + cellSize + 'px;';
+          qrHtml += ' background-color: ';
+          qrHtml += _this.isDark(r, c)? '#000000' : '#ffffff';
+          qrHtml += ';';
+          qrHtml += '"/>';
+        }
+
+        qrHtml += '</tr>';
+      }
+
+      qrHtml += '</tbody>';
+      qrHtml += '</table>';
+
+      return qrHtml;
+    };
+
+    _this.createSvgTag = function(cellSize, margin, alt, title) {
+
+      var opts = {};
+      if (typeof arguments[0] == 'object') {
+        // Called by options.
+        opts = arguments[0];
+        // overwrite cellSize and margin.
+        cellSize = opts.cellSize;
+        margin = opts.margin;
+        alt = opts.alt;
+        title = opts.title;
+      }
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      // Compose alt property surrogate
+      alt = (typeof alt === 'string') ? {text: alt} : alt || {};
+      alt.text = alt.text || null;
+      alt.id = (alt.text) ? alt.id || 'qrcode-description' : null;
+
+      // Compose title property surrogate
+      title = (typeof title === 'string') ? {text: title} : title || {};
+      title.text = title.text || null;
+      title.id = (title.text) ? title.id || 'qrcode-title' : null;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var c, mc, r, mr, qrSvg='', rect;
+
+      rect = 'l' + cellSize + ',0 0,' + cellSize +
+        ' -' + cellSize + ',0 0,-' + cellSize + 'z ';
+
+      qrSvg += '<svg version="1.1" xmlns="http://www.w3.org/2000/svg"';
+      qrSvg += !opts.scalable ? ' width="' + size + 'px" height="' + size + 'px"' : '';
+      qrSvg += ' viewBox="0 0 ' + size + ' ' + size + '" ';
+      qrSvg += ' preserveAspectRatio="xMinYMin meet"';
+      qrSvg += (title.text || alt.text) ? ' role="img" aria-labelledby="' +
+          escapeXml([title.id, alt.id].join(' ').trim() ) + '"' : '';
+      qrSvg += '>';
+      qrSvg += (title.text) ? '<title id="' + escapeXml(title.id) + '">' +
+          escapeXml(title.text) + '</title>' : '';
+      qrSvg += (alt.text) ? '<description id="' + escapeXml(alt.id) + '">' +
+          escapeXml(alt.text) + '</description>' : '';
+      qrSvg += '<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>';
+      qrSvg += '<path d="';
+
+      for (r = 0; r < _this.getModuleCount(); r += 1) {
+        mr = r * cellSize + margin;
+        for (c = 0; c < _this.getModuleCount(); c += 1) {
+          if (_this.isDark(r, c) ) {
+            mc = c*cellSize+margin;
+            qrSvg += 'M' + mc + ',' + mr + rect;
+          }
+        }
+      }
+
+      qrSvg += '" stroke="transparent" fill="black"/>';
+      qrSvg += '</svg>';
+
+      return qrSvg;
+    };
+
+    _this.createDataURL = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      return createDataURL(size, size, function(x, y) {
+        if (min <= x && x < max && min <= y && y < max) {
+          var c = Math.floor( (x - min) / cellSize);
+          var r = Math.floor( (y - min) / cellSize);
+          return _this.isDark(r, c)? 0 : 1;
+        } else {
+          return 1;
+        }
+      } );
+    };
+
+    _this.createImgTag = function(cellSize, margin, alt) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+
+      var img = '';
+      img += '<img';
+      img += '\u0020src="';
+      img += _this.createDataURL(cellSize, margin);
+      img += '"';
+      img += '\u0020width="';
+      img += size;
+      img += '"';
+      img += '\u0020height="';
+      img += size;
+      img += '"';
+      if (alt) {
+        img += '\u0020alt="';
+        img += escapeXml(alt);
+        img += '"';
+      }
+      img += '/>';
+
+      return img;
+    };
+
+    var escapeXml = function(s) {
+      var escaped = '';
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charAt(i);
+        switch(c) {
+        case '<': escaped += '&lt;'; break;
+        case '>': escaped += '&gt;'; break;
+        case '&': escaped += '&amp;'; break;
+        case '"': escaped += '&quot;'; break;
+        default : escaped += c; break;
+        }
+      }
+      return escaped;
+    };
+
+    var _createHalfASCII = function(margin) {
+      var cellSize = 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r1, r2, p;
+
+      var blocks = {
+        '██': '█',
+        '█ ': '▀',
+        ' █': '▄',
+        '  ': ' '
+      };
+
+      var blocksLastLineNoMargin = {
+        '██': '▀',
+        '█ ': '▀',
+        ' █': ' ',
+        '  ': ' '
+      };
+
+      var ascii = '';
+      for (y = 0; y < size; y += 2) {
+        r1 = Math.floor((y - min) / cellSize);
+        r2 = Math.floor((y + 1 - min) / cellSize);
+        for (x = 0; x < size; x += 1) {
+          p = '█';
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r1, Math.floor((x - min) / cellSize))) {
+            p = ' ';
+          }
+
+          if (min <= x && x < max && min <= y+1 && y+1 < max && _this.isDark(r2, Math.floor((x - min) / cellSize))) {
+            p += ' ';
+          }
+          else {
+            p += '█';
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          ascii += (margin < 1 && y+1 >= max) ? blocksLastLineNoMargin[p] : blocks[p];
+        }
+
+        ascii += '\n';
+      }
+
+      if (size % 2 && margin > 0) {
+        return ascii.substring(0, ascii.length - size - 1) + Array(size+1).join('▀');
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.createASCII = function(cellSize, margin) {
+      cellSize = cellSize || 1;
+
+      if (cellSize < 2) {
+        return _createHalfASCII(margin);
+      }
+
+      cellSize -= 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r, p;
+
+      var white = Array(cellSize+1).join('██');
+      var black = Array(cellSize+1).join('  ');
+
+      var ascii = '';
+      var line = '';
+      for (y = 0; y < size; y += 1) {
+        r = Math.floor( (y - min) / cellSize);
+        line = '';
+        for (x = 0; x < size; x += 1) {
+          p = 1;
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r, Math.floor((x - min) / cellSize))) {
+            p = 0;
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          line += p ? white : black;
+        }
+
+        for (r = 0; r < cellSize; r += 1) {
+          ascii += line + '\n';
+        }
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.renderTo2dContext = function(context, cellSize) {
+      cellSize = cellSize || 2;
+      var length = _this.getModuleCount();
+      for (var row = 0; row < length; row++) {
+        for (var col = 0; col < length; col++) {
+          context.fillStyle = _this.isDark(row, col) ? 'black' : 'white';
+          context.fillRect(row * cellSize, col * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrcode.stringToBytes
+  //---------------------------------------------------------------------
+
+  qrcode.stringToBytesFuncs = {
+    'default' : function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        bytes.push(c & 0xff);
+      }
+      return bytes;
+    }
+  };
+
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['default'];
+
+  //---------------------------------------------------------------------
+  // qrcode.createStringToBytes
+  //---------------------------------------------------------------------
+
+  /**
+   * @param unicodeData base64 string of byte array.
+   * [16bit Unicode],[16bit Bytes], ...
+   * @param numChars
+   */
+  qrcode.createStringToBytes = function(unicodeData, numChars) {
+
+    // create conversion map.
+
+    var unicodeMap = function() {
+
+      var bin = base64DecodeInputStream(unicodeData);
+      var read = function() {
+        var b = bin.read();
+        if (b == -1) throw 'eof';
+        return b;
+      };
+
+      var count = 0;
+      var unicodeMap = {};
+      while (true) {
+        var b0 = bin.read();
+        if (b0 == -1) break;
+        var b1 = read();
+        var b2 = read();
+        var b3 = read();
+        var k = String.fromCharCode( (b0 << 8) | b1);
+        var v = (b2 << 8) | b3;
+        unicodeMap[k] = v;
+        count += 1;
+      }
+      if (count != numChars) {
+        throw count + ' != ' + numChars;
+      }
+
+      return unicodeMap;
+    }();
+
+    var unknownChar = '?'.charCodeAt(0);
+
+    return function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        if (c < 128) {
+          bytes.push(c);
+        } else {
+          var b = unicodeMap[s.charAt(i)];
+          if (typeof b == 'number') {
+            if ( (b & 0xff) == b) {
+              // 1byte
+              bytes.push(b);
+            } else {
+              // 2bytes
+              bytes.push(b >>> 8);
+              bytes.push(b & 0xff);
+            }
+          } else {
+            bytes.push(unknownChar);
+          }
+        }
+      }
+      return bytes;
+    };
+  };
+
+  //---------------------------------------------------------------------
+  // QRMode
+  //---------------------------------------------------------------------
+
+  var QRMode = {
+    MODE_NUMBER :    1 << 0,
+    MODE_ALPHA_NUM : 1 << 1,
+    MODE_8BIT_BYTE : 1 << 2,
+    MODE_KANJI :     1 << 3
+  };
+
+  //---------------------------------------------------------------------
+  // QRErrorCorrectionLevel
+  //---------------------------------------------------------------------
+
+  var QRErrorCorrectionLevel = {
+    L : 1,
+    M : 0,
+    Q : 3,
+    H : 2
+  };
+
+  //---------------------------------------------------------------------
+  // QRMaskPattern
+  //---------------------------------------------------------------------
+
+  var QRMaskPattern = {
+    PATTERN000 : 0,
+    PATTERN001 : 1,
+    PATTERN010 : 2,
+    PATTERN011 : 3,
+    PATTERN100 : 4,
+    PATTERN101 : 5,
+    PATTERN110 : 6,
+    PATTERN111 : 7
+  };
+
+  //---------------------------------------------------------------------
+  // QRUtil
+  //---------------------------------------------------------------------
+
+  var QRUtil = function() {
+
+    var PATTERN_POSITION_TABLE = [
+      [],
+      [6, 18],
+      [6, 22],
+      [6, 26],
+      [6, 30],
+      [6, 34],
+      [6, 22, 38],
+      [6, 24, 42],
+      [6, 26, 46],
+      [6, 28, 50],
+      [6, 30, 54],
+      [6, 32, 58],
+      [6, 34, 62],
+      [6, 26, 46, 66],
+      [6, 26, 48, 70],
+      [6, 26, 50, 74],
+      [6, 30, 54, 78],
+      [6, 30, 56, 82],
+      [6, 30, 58, 86],
+      [6, 34, 62, 90],
+      [6, 28, 50, 72, 94],
+      [6, 26, 50, 74, 98],
+      [6, 30, 54, 78, 102],
+      [6, 28, 54, 80, 106],
+      [6, 32, 58, 84, 110],
+      [6, 30, 58, 86, 114],
+      [6, 34, 62, 90, 118],
+      [6, 26, 50, 74, 98, 122],
+      [6, 30, 54, 78, 102, 126],
+      [6, 26, 52, 78, 104, 130],
+      [6, 30, 56, 82, 108, 134],
+      [6, 34, 60, 86, 112, 138],
+      [6, 30, 58, 86, 114, 142],
+      [6, 34, 62, 90, 118, 146],
+      [6, 30, 54, 78, 102, 126, 150],
+      [6, 24, 50, 76, 102, 128, 154],
+      [6, 28, 54, 80, 106, 132, 158],
+      [6, 32, 58, 84, 110, 136, 162],
+      [6, 26, 54, 82, 110, 138, 166],
+      [6, 30, 58, 86, 114, 142, 170]
+    ];
+    var G15 = (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0);
+    var G18 = (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0);
+    var G15_MASK = (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1);
+
+    var _this = {};
+
+    var getBCHDigit = function(data) {
+      var digit = 0;
+      while (data != 0) {
+        digit += 1;
+        data >>>= 1;
+      }
+      return digit;
+    };
+
+    _this.getBCHTypeInfo = function(data) {
+      var d = data << 10;
+      while (getBCHDigit(d) - getBCHDigit(G15) >= 0) {
+        d ^= (G15 << (getBCHDigit(d) - getBCHDigit(G15) ) );
+      }
+      return ( (data << 10) | d) ^ G15_MASK;
+    };
+
+    _this.getBCHTypeNumber = function(data) {
+      var d = data << 12;
+      while (getBCHDigit(d) - getBCHDigit(G18) >= 0) {
+        d ^= (G18 << (getBCHDigit(d) - getBCHDigit(G18) ) );
+      }
+      return (data << 12) | d;
+    };
+
+    _this.getPatternPosition = function(typeNumber) {
+      return PATTERN_POSITION_TABLE[typeNumber - 1];
+    };
+
+    _this.getMaskFunction = function(maskPattern) {
+
+      switch (maskPattern) {
+
+      case QRMaskPattern.PATTERN000 :
+        return function(i, j) { return (i + j) % 2 == 0; };
+      case QRMaskPattern.PATTERN001 :
+        return function(i, j) { return i % 2 == 0; };
+      case QRMaskPattern.PATTERN010 :
+        return function(i, j) { return j % 3 == 0; };
+      case QRMaskPattern.PATTERN011 :
+        return function(i, j) { return (i + j) % 3 == 0; };
+      case QRMaskPattern.PATTERN100 :
+        return function(i, j) { return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 == 0; };
+      case QRMaskPattern.PATTERN101 :
+        return function(i, j) { return (i * j) % 2 + (i * j) % 3 == 0; };
+      case QRMaskPattern.PATTERN110 :
+        return function(i, j) { return ( (i * j) % 2 + (i * j) % 3) % 2 == 0; };
+      case QRMaskPattern.PATTERN111 :
+        return function(i, j) { return ( (i * j) % 3 + (i + j) % 2) % 2 == 0; };
+
+      default :
+        throw 'bad maskPattern:' + maskPattern;
+      }
+    };
+
+    _this.getErrorCorrectPolynomial = function(errorCorrectLength) {
+      var a = qrPolynomial([1], 0);
+      for (var i = 0; i < errorCorrectLength; i += 1) {
+        a = a.multiply(qrPolynomial([1, QRMath.gexp(i)], 0) );
+      }
+      return a;
+    };
+
+    _this.getLengthInBits = function(mode, type) {
+
+      if (1 <= type && type < 10) {
+
+        // 1 - 9
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 10;
+        case QRMode.MODE_ALPHA_NUM : return 9;
+        case QRMode.MODE_8BIT_BYTE : return 8;
+        case QRMode.MODE_KANJI     : return 8;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 27) {
+
+        // 10 - 26
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 12;
+        case QRMode.MODE_ALPHA_NUM : return 11;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 10;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 41) {
+
+        // 27 - 40
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 14;
+        case QRMode.MODE_ALPHA_NUM : return 13;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 12;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else {
+        throw 'type:' + type;
+      }
+    };
+
+    _this.getLostPoint = function(qrcode) {
+
+      var moduleCount = qrcode.getModuleCount();
+
+      var lostPoint = 0;
+
+      // LEVEL1
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount; col += 1) {
+
+          var sameCount = 0;
+          var dark = qrcode.isDark(row, col);
+
+          for (var r = -1; r <= 1; r += 1) {
+
+            if (row + r < 0 || moduleCount <= row + r) {
+              continue;
+            }
+
+            for (var c = -1; c <= 1; c += 1) {
+
+              if (col + c < 0 || moduleCount <= col + c) {
+                continue;
+              }
+
+              if (r == 0 && c == 0) {
+                continue;
+              }
+
+              if (dark == qrcode.isDark(row + r, col + c) ) {
+                sameCount += 1;
+              }
+            }
+          }
+
+          if (sameCount > 5) {
+            lostPoint += (3 + sameCount - 5);
+          }
+        }
+      };
+
+      // LEVEL2
+
+      for (var row = 0; row < moduleCount - 1; row += 1) {
+        for (var col = 0; col < moduleCount - 1; col += 1) {
+          var count = 0;
+          if (qrcode.isDark(row, col) ) count += 1;
+          if (qrcode.isDark(row + 1, col) ) count += 1;
+          if (qrcode.isDark(row, col + 1) ) count += 1;
+          if (qrcode.isDark(row + 1, col + 1) ) count += 1;
+          if (count == 0 || count == 4) {
+            lostPoint += 3;
+          }
+        }
+      }
+
+      // LEVEL3
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount - 6; col += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row, col + 1)
+              &&  qrcode.isDark(row, col + 2)
+              &&  qrcode.isDark(row, col + 3)
+              &&  qrcode.isDark(row, col + 4)
+              && !qrcode.isDark(row, col + 5)
+              &&  qrcode.isDark(row, col + 6) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount - 6; row += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row + 1, col)
+              &&  qrcode.isDark(row + 2, col)
+              &&  qrcode.isDark(row + 3, col)
+              &&  qrcode.isDark(row + 4, col)
+              && !qrcode.isDark(row + 5, col)
+              &&  qrcode.isDark(row + 6, col) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      // LEVEL4
+
+      var darkCount = 0;
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount; row += 1) {
+          if (qrcode.isDark(row, col) ) {
+            darkCount += 1;
+          }
+        }
+      }
+
+      var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+      lostPoint += ratio * 10;
+
+      return lostPoint;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // QRMath
+  //---------------------------------------------------------------------
+
+  var QRMath = function() {
+
+    var EXP_TABLE = new Array(256);
+    var LOG_TABLE = new Array(256);
+
+    // initialize tables
+    for (var i = 0; i < 8; i += 1) {
+      EXP_TABLE[i] = 1 << i;
+    }
+    for (var i = 8; i < 256; i += 1) {
+      EXP_TABLE[i] = EXP_TABLE[i - 4]
+        ^ EXP_TABLE[i - 5]
+        ^ EXP_TABLE[i - 6]
+        ^ EXP_TABLE[i - 8];
+    }
+    for (var i = 0; i < 255; i += 1) {
+      LOG_TABLE[EXP_TABLE[i] ] = i;
+    }
+
+    var _this = {};
+
+    _this.glog = function(n) {
+
+      if (n < 1) {
+        throw 'glog(' + n + ')';
+      }
+
+      return LOG_TABLE[n];
+    };
+
+    _this.gexp = function(n) {
+
+      while (n < 0) {
+        n += 255;
+      }
+
+      while (n >= 256) {
+        n -= 255;
+      }
+
+      return EXP_TABLE[n];
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrPolynomial
+  //---------------------------------------------------------------------
+
+  function qrPolynomial(num, shift) {
+
+    if (typeof num.length == 'undefined') {
+      throw num.length + '/' + shift;
+    }
+
+    var _num = function() {
+      var offset = 0;
+      while (offset < num.length && num[offset] == 0) {
+        offset += 1;
+      }
+      var _num = new Array(num.length - offset + shift);
+      for (var i = 0; i < num.length - offset; i += 1) {
+        _num[i] = num[i + offset];
+      }
+      return _num;
+    }();
+
+    var _this = {};
+
+    _this.getAt = function(index) {
+      return _num[index];
+    };
+
+    _this.getLength = function() {
+      return _num.length;
+    };
+
+    _this.multiply = function(e) {
+
+      var num = new Array(_this.getLength() + e.getLength() - 1);
+
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        for (var j = 0; j < e.getLength(); j += 1) {
+          num[i + j] ^= QRMath.gexp(QRMath.glog(_this.getAt(i) ) + QRMath.glog(e.getAt(j) ) );
+        }
+      }
+
+      return qrPolynomial(num, 0);
+    };
+
+    _this.mod = function(e) {
+
+      if (_this.getLength() - e.getLength() < 0) {
+        return _this;
+      }
+
+      var ratio = QRMath.glog(_this.getAt(0) ) - QRMath.glog(e.getAt(0) );
+
+      var num = new Array(_this.getLength() );
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        num[i] = _this.getAt(i);
+      }
+
+      for (var i = 0; i < e.getLength(); i += 1) {
+        num[i] ^= QRMath.gexp(QRMath.glog(e.getAt(i) ) + ratio);
+      }
+
+      // recursive call
+      return qrPolynomial(num, 0).mod(e);
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // QRRSBlock
+  //---------------------------------------------------------------------
+
+  var QRRSBlock = function() {
+
+    var RS_BLOCK_TABLE = [
+
+      // L
+      // M
+      // Q
+      // H
+
+      // 1
+      [1, 26, 19],
+      [1, 26, 16],
+      [1, 26, 13],
+      [1, 26, 9],
+
+      // 2
+      [1, 44, 34],
+      [1, 44, 28],
+      [1, 44, 22],
+      [1, 44, 16],
+
+      // 3
+      [1, 70, 55],
+      [1, 70, 44],
+      [2, 35, 17],
+      [2, 35, 13],
+
+      // 4
+      [1, 100, 80],
+      [2, 50, 32],
+      [2, 50, 24],
+      [4, 25, 9],
+
+      // 5
+      [1, 134, 108],
+      [2, 67, 43],
+      [2, 33, 15, 2, 34, 16],
+      [2, 33, 11, 2, 34, 12],
+
+      // 6
+      [2, 86, 68],
+      [4, 43, 27],
+      [4, 43, 19],
+      [4, 43, 15],
+
+      // 7
+      [2, 98, 78],
+      [4, 49, 31],
+      [2, 32, 14, 4, 33, 15],
+      [4, 39, 13, 1, 40, 14],
+
+      // 8
+      [2, 121, 97],
+      [2, 60, 38, 2, 61, 39],
+      [4, 40, 18, 2, 41, 19],
+      [4, 40, 14, 2, 41, 15],
+
+      // 9
+      [2, 146, 116],
+      [3, 58, 36, 2, 59, 37],
+      [4, 36, 16, 4, 37, 17],
+      [4, 36, 12, 4, 37, 13],
+
+      // 10
+      [2, 86, 68, 2, 87, 69],
+      [4, 69, 43, 1, 70, 44],
+      [6, 43, 19, 2, 44, 20],
+      [6, 43, 15, 2, 44, 16],
+
+      // 11
+      [4, 101, 81],
+      [1, 80, 50, 4, 81, 51],
+      [4, 50, 22, 4, 51, 23],
+      [3, 36, 12, 8, 37, 13],
+
+      // 12
+      [2, 116, 92, 2, 117, 93],
+      [6, 58, 36, 2, 59, 37],
+      [4, 46, 20, 6, 47, 21],
+      [7, 42, 14, 4, 43, 15],
+
+      // 13
+      [4, 133, 107],
+      [8, 59, 37, 1, 60, 38],
+      [8, 44, 20, 4, 45, 21],
+      [12, 33, 11, 4, 34, 12],
+
+      // 14
+      [3, 145, 115, 1, 146, 116],
+      [4, 64, 40, 5, 65, 41],
+      [11, 36, 16, 5, 37, 17],
+      [11, 36, 12, 5, 37, 13],
+
+      // 15
+      [5, 109, 87, 1, 110, 88],
+      [5, 65, 41, 5, 66, 42],
+      [5, 54, 24, 7, 55, 25],
+      [11, 36, 12, 7, 37, 13],
+
+      // 16
+      [5, 122, 98, 1, 123, 99],
+      [7, 73, 45, 3, 74, 46],
+      [15, 43, 19, 2, 44, 20],
+      [3, 45, 15, 13, 46, 16],
+
+      // 17
+      [1, 135, 107, 5, 136, 108],
+      [10, 74, 46, 1, 75, 47],
+      [1, 50, 22, 15, 51, 23],
+      [2, 42, 14, 17, 43, 15],
+
+      // 18
+      [5, 150, 120, 1, 151, 121],
+      [9, 69, 43, 4, 70, 44],
+      [17, 50, 22, 1, 51, 23],
+      [2, 42, 14, 19, 43, 15],
+
+      // 19
+      [3, 141, 113, 4, 142, 114],
+      [3, 70, 44, 11, 71, 45],
+      [17, 47, 21, 4, 48, 22],
+      [9, 39, 13, 16, 40, 14],
+
+      // 20
+      [3, 135, 107, 5, 136, 108],
+      [3, 67, 41, 13, 68, 42],
+      [15, 54, 24, 5, 55, 25],
+      [15, 43, 15, 10, 44, 16],
+
+      // 21
+      [4, 144, 116, 4, 145, 117],
+      [17, 68, 42],
+      [17, 50, 22, 6, 51, 23],
+      [19, 46, 16, 6, 47, 17],
+
+      // 22
+      [2, 139, 111, 7, 140, 112],
+      [17, 74, 46],
+      [7, 54, 24, 16, 55, 25],
+      [34, 37, 13],
+
+      // 23
+      [4, 151, 121, 5, 152, 122],
+      [4, 75, 47, 14, 76, 48],
+      [11, 54, 24, 14, 55, 25],
+      [16, 45, 15, 14, 46, 16],
+
+      // 24
+      [6, 147, 117, 4, 148, 118],
+      [6, 73, 45, 14, 74, 46],
+      [11, 54, 24, 16, 55, 25],
+      [30, 46, 16, 2, 47, 17],
+
+      // 25
+      [8, 132, 106, 4, 133, 107],
+      [8, 75, 47, 13, 76, 48],
+      [7, 54, 24, 22, 55, 25],
+      [22, 45, 15, 13, 46, 16],
+
+      // 26
+      [10, 142, 114, 2, 143, 115],
+      [19, 74, 46, 4, 75, 47],
+      [28, 50, 22, 6, 51, 23],
+      [33, 46, 16, 4, 47, 17],
+
+      // 27
+      [8, 152, 122, 4, 153, 123],
+      [22, 73, 45, 3, 74, 46],
+      [8, 53, 23, 26, 54, 24],
+      [12, 45, 15, 28, 46, 16],
+
+      // 28
+      [3, 147, 117, 10, 148, 118],
+      [3, 73, 45, 23, 74, 46],
+      [4, 54, 24, 31, 55, 25],
+      [11, 45, 15, 31, 46, 16],
+
+      // 29
+      [7, 146, 116, 7, 147, 117],
+      [21, 73, 45, 7, 74, 46],
+      [1, 53, 23, 37, 54, 24],
+      [19, 45, 15, 26, 46, 16],
+
+      // 30
+      [5, 145, 115, 10, 146, 116],
+      [19, 75, 47, 10, 76, 48],
+      [15, 54, 24, 25, 55, 25],
+      [23, 45, 15, 25, 46, 16],
+
+      // 31
+      [13, 145, 115, 3, 146, 116],
+      [2, 74, 46, 29, 75, 47],
+      [42, 54, 24, 1, 55, 25],
+      [23, 45, 15, 28, 46, 16],
+
+      // 32
+      [17, 145, 115],
+      [10, 74, 46, 23, 75, 47],
+      [10, 54, 24, 35, 55, 25],
+      [19, 45, 15, 35, 46, 16],
+
+      // 33
+      [17, 145, 115, 1, 146, 116],
+      [14, 74, 46, 21, 75, 47],
+      [29, 54, 24, 19, 55, 25],
+      [11, 45, 15, 46, 46, 16],
+
+      // 34
+      [13, 145, 115, 6, 146, 116],
+      [14, 74, 46, 23, 75, 47],
+      [44, 54, 24, 7, 55, 25],
+      [59, 46, 16, 1, 47, 17],
+
+      // 35
+      [12, 151, 121, 7, 152, 122],
+      [12, 75, 47, 26, 76, 48],
+      [39, 54, 24, 14, 55, 25],
+      [22, 45, 15, 41, 46, 16],
+
+      // 36
+      [6, 151, 121, 14, 152, 122],
+      [6, 75, 47, 34, 76, 48],
+      [46, 54, 24, 10, 55, 25],
+      [2, 45, 15, 64, 46, 16],
+
+      // 37
+      [17, 152, 122, 4, 153, 123],
+      [29, 74, 46, 14, 75, 47],
+      [49, 54, 24, 10, 55, 25],
+      [24, 45, 15, 46, 46, 16],
+
+      // 38
+      [4, 152, 122, 18, 153, 123],
+      [13, 74, 46, 32, 75, 47],
+      [48, 54, 24, 14, 55, 25],
+      [42, 45, 15, 32, 46, 16],
+
+      // 39
+      [20, 147, 117, 4, 148, 118],
+      [40, 75, 47, 7, 76, 48],
+      [43, 54, 24, 22, 55, 25],
+      [10, 45, 15, 67, 46, 16],
+
+      // 40
+      [19, 148, 118, 6, 149, 119],
+      [18, 75, 47, 31, 76, 48],
+      [34, 54, 24, 34, 55, 25],
+      [20, 45, 15, 61, 46, 16]
+    ];
+
+    var qrRSBlock = function(totalCount, dataCount) {
+      var _this = {};
+      _this.totalCount = totalCount;
+      _this.dataCount = dataCount;
+      return _this;
+    };
+
+    var _this = {};
+
+    var getRsBlockTable = function(typeNumber, errorCorrectionLevel) {
+
+      switch(errorCorrectionLevel) {
+      case QRErrorCorrectionLevel.L :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+      case QRErrorCorrectionLevel.M :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+      case QRErrorCorrectionLevel.Q :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+      case QRErrorCorrectionLevel.H :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+      default :
+        return undefined;
+      }
+    };
+
+    _this.getRSBlocks = function(typeNumber, errorCorrectionLevel) {
+
+      var rsBlock = getRsBlockTable(typeNumber, errorCorrectionLevel);
+
+      if (typeof rsBlock == 'undefined') {
+        throw 'bad rs block @ typeNumber:' + typeNumber +
+            '/errorCorrectionLevel:' + errorCorrectionLevel;
+      }
+
+      var length = rsBlock.length / 3;
+
+      var list = [];
+
+      for (var i = 0; i < length; i += 1) {
+
+        var count = rsBlock[i * 3 + 0];
+        var totalCount = rsBlock[i * 3 + 1];
+        var dataCount = rsBlock[i * 3 + 2];
+
+        for (var j = 0; j < count; j += 1) {
+          list.push(qrRSBlock(totalCount, dataCount) );
+        }
+      }
+
+      return list;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrBitBuffer
+  //---------------------------------------------------------------------
+
+  var qrBitBuffer = function() {
+
+    var _buffer = [];
+    var _length = 0;
+
+    var _this = {};
+
+    _this.getBuffer = function() {
+      return _buffer;
+    };
+
+    _this.getAt = function(index) {
+      var bufIndex = Math.floor(index / 8);
+      return ( (_buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+    };
+
+    _this.put = function(num, length) {
+      for (var i = 0; i < length; i += 1) {
+        _this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+      }
+    };
+
+    _this.getLengthInBits = function() {
+      return _length;
+    };
+
+    _this.putBit = function(bit) {
+
+      var bufIndex = Math.floor(_length / 8);
+      if (_buffer.length <= bufIndex) {
+        _buffer.push(0);
+      }
+
+      if (bit) {
+        _buffer[bufIndex] |= (0x80 >>> (_length % 8) );
+      }
+
+      _length += 1;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrNumber
+  //---------------------------------------------------------------------
+
+  var qrNumber = function(data) {
+
+    var _mode = QRMode.MODE_NUMBER;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _data;
+
+      var i = 0;
+
+      while (i + 2 < data.length) {
+        buffer.put(strToNum(data.substring(i, i + 3) ), 10);
+        i += 3;
+      }
+
+      if (i < data.length) {
+        if (data.length - i == 1) {
+          buffer.put(strToNum(data.substring(i, i + 1) ), 4);
+        } else if (data.length - i == 2) {
+          buffer.put(strToNum(data.substring(i, i + 2) ), 7);
+        }
+      }
+    };
+
+    var strToNum = function(s) {
+      var num = 0;
+      for (var i = 0; i < s.length; i += 1) {
+        num = num * 10 + chatToNum(s.charAt(i) );
+      }
+      return num;
+    };
+
+    var chatToNum = function(c) {
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      }
+      throw 'illegal char :' + c;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrAlphaNum
+  //---------------------------------------------------------------------
+
+  var qrAlphaNum = function(data) {
+
+    var _mode = QRMode.MODE_ALPHA_NUM;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var s = _data;
+
+      var i = 0;
+
+      while (i + 1 < s.length) {
+        buffer.put(
+          getCode(s.charAt(i) ) * 45 +
+          getCode(s.charAt(i + 1) ), 11);
+        i += 2;
+      }
+
+      if (i < s.length) {
+        buffer.put(getCode(s.charAt(i) ), 6);
+      }
+    };
+
+    var getCode = function(c) {
+
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      } else if ('A' <= c && c <= 'Z') {
+        return c.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
+      } else {
+        switch (c) {
+        case ' ' : return 36;
+        case '$' : return 37;
+        case '%' : return 38;
+        case '*' : return 39;
+        case '+' : return 40;
+        case '-' : return 41;
+        case '.' : return 42;
+        case '/' : return 43;
+        case ':' : return 44;
+        default :
+          throw 'illegal char :' + c;
+        }
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qr8BitByte
+  //---------------------------------------------------------------------
+
+  var qr8BitByte = function(data) {
+
+    var _mode = QRMode.MODE_8BIT_BYTE;
+    var _data = data;
+    var _bytes = qrcode.stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _bytes.length;
+    };
+
+    _this.write = function(buffer) {
+      for (var i = 0; i < _bytes.length; i += 1) {
+        buffer.put(_bytes[i], 8);
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrKanji
+  //---------------------------------------------------------------------
+
+  var qrKanji = function(data) {
+
+    var _mode = QRMode.MODE_KANJI;
+    var _data = data;
+
+    var stringToBytes = qrcode.stringToBytesFuncs['SJIS'];
+    if (!stringToBytes) {
+      throw 'sjis not supported.';
+    }
+    !function(c, code) {
+      // self test for sjis support.
+      var test = stringToBytes(c);
+      if (test.length != 2 || ( (test[0] << 8) | test[1]) != code) {
+        throw 'sjis not supported.';
+      }
+    }('\u53cb', 0x9746);
+
+    var _bytes = stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return ~~(_bytes.length / 2);
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _bytes;
+
+      var i = 0;
+
+      while (i + 1 < data.length) {
+
+        var c = ( (0xff & data[i]) << 8) | (0xff & data[i + 1]);
+
+        if (0x8140 <= c && c <= 0x9FFC) {
+          c -= 0x8140;
+        } else if (0xE040 <= c && c <= 0xEBBF) {
+          c -= 0xC140;
+        } else {
+          throw 'illegal char at ' + (i + 1) + '/' + c;
+        }
+
+        c = ( (c >>> 8) & 0xff) * 0xC0 + (c & 0xff);
+
+        buffer.put(c, 13);
+
+        i += 2;
+      }
+
+      if (i < data.length) {
+        throw 'illegal char at ' + (i + 1);
+      }
+    };
+
+    return _this;
+  };
+
+  //=====================================================================
+  // GIF Support etc.
+  //
+
+  //---------------------------------------------------------------------
+  // byteArrayOutputStream
+  //---------------------------------------------------------------------
+
+  var byteArrayOutputStream = function() {
+
+    var _bytes = [];
+
+    var _this = {};
+
+    _this.writeByte = function(b) {
+      _bytes.push(b & 0xff);
+    };
+
+    _this.writeShort = function(i) {
+      _this.writeByte(i);
+      _this.writeByte(i >>> 8);
+    };
+
+    _this.writeBytes = function(b, off, len) {
+      off = off || 0;
+      len = len || b.length;
+      for (var i = 0; i < len; i += 1) {
+        _this.writeByte(b[i + off]);
+      }
+    };
+
+    _this.writeString = function(s) {
+      for (var i = 0; i < s.length; i += 1) {
+        _this.writeByte(s.charCodeAt(i) );
+      }
+    };
+
+    _this.toByteArray = function() {
+      return _bytes;
+    };
+
+    _this.toString = function() {
+      var s = '';
+      s += '[';
+      for (var i = 0; i < _bytes.length; i += 1) {
+        if (i > 0) {
+          s += ',';
+        }
+        s += _bytes[i];
+      }
+      s += ']';
+      return s;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64EncodeOutputStream
+  //---------------------------------------------------------------------
+
+  var base64EncodeOutputStream = function() {
+
+    var _buffer = 0;
+    var _buflen = 0;
+    var _length = 0;
+    var _base64 = '';
+
+    var _this = {};
+
+    var writeEncoded = function(b) {
+      _base64 += String.fromCharCode(encode(b & 0x3f) );
+    };
+
+    var encode = function(n) {
+      if (n < 0) {
+        // error.
+      } else if (n < 26) {
+        return 0x41 + n;
+      } else if (n < 52) {
+        return 0x61 + (n - 26);
+      } else if (n < 62) {
+        return 0x30 + (n - 52);
+      } else if (n == 62) {
+        return 0x2b;
+      } else if (n == 63) {
+        return 0x2f;
+      }
+      throw 'n:' + n;
+    };
+
+    _this.writeByte = function(n) {
+
+      _buffer = (_buffer << 8) | (n & 0xff);
+      _buflen += 8;
+      _length += 1;
+
+      while (_buflen >= 6) {
+        writeEncoded(_buffer >>> (_buflen - 6) );
+        _buflen -= 6;
+      }
+    };
+
+    _this.flush = function() {
+
+      if (_buflen > 0) {
+        writeEncoded(_buffer << (6 - _buflen) );
+        _buffer = 0;
+        _buflen = 0;
+      }
+
+      if (_length % 3 != 0) {
+        // padding
+        var padlen = 3 - _length % 3;
+        for (var i = 0; i < padlen; i += 1) {
+          _base64 += '=';
+        }
+      }
+    };
+
+    _this.toString = function() {
+      return _base64;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64DecodeInputStream
+  //---------------------------------------------------------------------
+
+  var base64DecodeInputStream = function(str) {
+
+    var _str = str;
+    var _pos = 0;
+    var _buffer = 0;
+    var _buflen = 0;
+
+    var _this = {};
+
+    _this.read = function() {
+
+      while (_buflen < 8) {
+
+        if (_pos >= _str.length) {
+          if (_buflen == 0) {
+            return -1;
+          }
+          throw 'unexpected end of file./' + _buflen;
+        }
+
+        var c = _str.charAt(_pos);
+        _pos += 1;
+
+        if (c == '=') {
+          _buflen = 0;
+          return -1;
+        } else if (c.match(/^\s$/) ) {
+          // ignore if whitespace.
+          continue;
+        }
+
+        _buffer = (_buffer << 6) | decode(c.charCodeAt(0) );
+        _buflen += 6;
+      }
+
+      var n = (_buffer >>> (_buflen - 8) ) & 0xff;
+      _buflen -= 8;
+      return n;
+    };
+
+    var decode = function(c) {
+      if (0x41 <= c && c <= 0x5a) {
+        return c - 0x41;
+      } else if (0x61 <= c && c <= 0x7a) {
+        return c - 0x61 + 26;
+      } else if (0x30 <= c && c <= 0x39) {
+        return c - 0x30 + 52;
+      } else if (c == 0x2b) {
+        return 62;
+      } else if (c == 0x2f) {
+        return 63;
+      } else {
+        throw 'c:' + c;
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // gifImage (B/W)
+  //---------------------------------------------------------------------
+
+  var gifImage = function(width, height) {
+
+    var _width = width;
+    var _height = height;
+    var _data = new Array(width * height);
+
+    var _this = {};
+
+    _this.setPixel = function(x, y, pixel) {
+      _data[y * _width + x] = pixel;
+    };
+
+    _this.write = function(out) {
+
+      //---------------------------------
+      // GIF Signature
+
+      out.writeString('GIF87a');
+
+      //---------------------------------
+      // Screen Descriptor
+
+      out.writeShort(_width);
+      out.writeShort(_height);
+
+      out.writeByte(0x80); // 2bit
+      out.writeByte(0);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Global Color Map
+
+      // black
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+
+      // white
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+
+      //---------------------------------
+      // Image Descriptor
+
+      out.writeString(',');
+      out.writeShort(0);
+      out.writeShort(0);
+      out.writeShort(_width);
+      out.writeShort(_height);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Local Color Map
+
+      //---------------------------------
+      // Raster Data
+
+      var lzwMinCodeSize = 2;
+      var raster = getLZWRaster(lzwMinCodeSize);
+
+      out.writeByte(lzwMinCodeSize);
+
+      var offset = 0;
+
+      while (raster.length - offset > 255) {
+        out.writeByte(255);
+        out.writeBytes(raster, offset, 255);
+        offset += 255;
+      }
+
+      out.writeByte(raster.length - offset);
+      out.writeBytes(raster, offset, raster.length - offset);
+      out.writeByte(0x00);
+
+      //---------------------------------
+      // GIF Terminator
+      out.writeString(';');
+    };
+
+    var bitOutputStream = function(out) {
+
+      var _out = out;
+      var _bitLength = 0;
+      var _bitBuffer = 0;
+
+      var _this = {};
+
+      _this.write = function(data, length) {
+
+        if ( (data >>> length) != 0) {
+          throw 'length over';
+        }
+
+        while (_bitLength + length >= 8) {
+          _out.writeByte(0xff & ( (data << _bitLength) | _bitBuffer) );
+          length -= (8 - _bitLength);
+          data >>>= (8 - _bitLength);
+          _bitBuffer = 0;
+          _bitLength = 0;
+        }
+
+        _bitBuffer = (data << _bitLength) | _bitBuffer;
+        _bitLength = _bitLength + length;
+      };
+
+      _this.flush = function() {
+        if (_bitLength > 0) {
+          _out.writeByte(_bitBuffer);
+        }
+      };
+
+      return _this;
+    };
+
+    var getLZWRaster = function(lzwMinCodeSize) {
+
+      var clearCode = 1 << lzwMinCodeSize;
+      var endCode = (1 << lzwMinCodeSize) + 1;
+      var bitLength = lzwMinCodeSize + 1;
+
+      // Setup LZWTable
+      var table = lzwTable();
+
+      for (var i = 0; i < clearCode; i += 1) {
+        table.add(String.fromCharCode(i) );
+      }
+      table.add(String.fromCharCode(clearCode) );
+      table.add(String.fromCharCode(endCode) );
+
+      var byteOut = byteArrayOutputStream();
+      var bitOut = bitOutputStream(byteOut);
+
+      // clear code
+      bitOut.write(clearCode, bitLength);
+
+      var dataIndex = 0;
+
+      var s = String.fromCharCode(_data[dataIndex]);
+      dataIndex += 1;
+
+      while (dataIndex < _data.length) {
+
+        var c = String.fromCharCode(_data[dataIndex]);
+        dataIndex += 1;
+
+        if (table.contains(s + c) ) {
+
+          s = s + c;
+
+        } else {
+
+          bitOut.write(table.indexOf(s), bitLength);
+
+          if (table.size() < 0xfff) {
+
+            if (table.size() == (1 << bitLength) ) {
+              bitLength += 1;
+            }
+
+            table.add(s + c);
+          }
+
+          s = c;
+        }
+      }
+
+      bitOut.write(table.indexOf(s), bitLength);
+
+      // end code
+      bitOut.write(endCode, bitLength);
+
+      bitOut.flush();
+
+      return byteOut.toByteArray();
+    };
+
+    var lzwTable = function() {
+
+      var _map = {};
+      var _size = 0;
+
+      var _this = {};
+
+      _this.add = function(key) {
+        if (_this.contains(key) ) {
+          throw 'dup key:' + key;
+        }
+        _map[key] = _size;
+        _size += 1;
+      };
+
+      _this.size = function() {
+        return _size;
+      };
+
+      _this.indexOf = function(key) {
+        return _map[key];
+      };
+
+      _this.contains = function(key) {
+        return typeof _map[key] != 'undefined';
+      };
+
+      return _this;
+    };
+
+    return _this;
+  };
+
+  var createDataURL = function(width, height, getPixel) {
+    var gif = gifImage(width, height);
+    for (var y = 0; y < height; y += 1) {
+      for (var x = 0; x < width; x += 1) {
+        gif.setPixel(x, y, getPixel(x, y) );
+      }
+    }
+
+    var b = byteArrayOutputStream();
+    gif.write(b);
+
+    var base64 = base64EncodeOutputStream();
+    var bytes = b.toByteArray();
+    for (var i = 0; i < bytes.length; i += 1) {
+      base64.writeByte(bytes[i]);
+    }
+    base64.flush();
+
+    return 'data:image/gif;base64,' + base64;
+  };
+
+  //---------------------------------------------------------------------
+  // returns qrcode function.
+
+  return qrcode;
+}();
+
+// multibyte support
+!function() {
+
+  qrcode.stringToBytesFuncs['UTF-8'] = function(s) {
+    // http://stackoverflow.com/questions/18729405/how-to-convert-utf8-string-to-byte-array
+    function toUTF8Array(str) {
+      var utf8 = [];
+      for (var i=0; i < str.length; i++) {
+        var charcode = str.charCodeAt(i);
+        if (charcode < 0x80) utf8.push(charcode);
+        else if (charcode < 0x800) {
+          utf8.push(0xc0 | (charcode >> 6),
+              0x80 | (charcode & 0x3f));
+        }
+        else if (charcode < 0xd800 || charcode >= 0xe000) {
+          utf8.push(0xe0 | (charcode >> 12),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+        // surrogate pair
+        else {
+          i++;
+          // UTF-16 encodes 0x10000-0x10FFFF by
+          // subtracting 0x10000 and splitting the
+          // 20 bits of 0x0-0xFFFFF into two halves
+          charcode = 0x10000 + (((charcode & 0x3ff)<<10)
+            | (str.charCodeAt(i) & 0x3ff));
+          utf8.push(0xf0 | (charcode >>18),
+              0x80 | ((charcode>>12) & 0x3f),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+      }
+      return utf8;
+    }
+    return toUTF8Array(s);
+  };
+
+}();
+
+(function (factory) {
+  if (typeof define === 'function' && define.amd) {
+      define([], factory);
+  } else if (typeof exports === 'object') {
+      module.exports = factory();
+  }
+}(function () {
+    return qrcode;
+}));
+
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="bg"></div><div id="bgLabel"></div>
+  <div id="center" class="layer"></div>
+  <div id="media" class="layer"></div>
+  <div id="chat" class="layer"></div>
+  <div id="choice" class="layer"></div>
+  <div id="rewind" class="layer"><div class="icon">⏪</div><div class="rt"></div></div>
+  <div id="puzzle" class="layer"></div>
+  <div id="credits" class="layer"></div>
+  <div id="cut" class="layer"><canvas width="1600" height="900"></canvas></div>
+  <div id="portrait"><div class="ph"><div class="ini"></div><div class="emo"></div><div class="tag"></div></div><img alt=""></div>
+  <div id="dialog"><div class="name"></div><div class="text"></div></div>
+  <div id="toast"></div>
+  <div id="vote"></div>
+  <div id="live"></div>
+  <div id="hud"></div>
+  <div id="help"><div class="box">
+    <div><kbd>Boşluk</kbd> / <kbd>Enter</kbd> / <kbd>→</kbd> / tıklama — ilerle</div>
+    <div><kbd>←</kbd> — geri al</div>
+    <div><kbd>A</kbd> / <kbd>B</kbd> — seçim ekranında seçeneği aç</div>
+    <div><kbd>F</kbd> — tam ekran &nbsp; <kbd>H</kbd> — bu yardımı aç/kapat</div>
+    <div><kbd>Shift</kbd>+<kbd>R</kbd> — baştan başlat</div>
+    <div><kbd>M</kbd> — tüm sesi kapat/aç &nbsp; <kbd>N</kbd> — müziği kapat/aç</div>
+    <div><kbd>Boşluk</kbd> oylama sırasında — süreyi hemen bitir &nbsp; <kbd>Shift</kbd>+<kbd>T</kbd> ×2 — puanları sıfırla</div>
+    <div style="margin-top:2cqh;color:var(--muted);font-size:1.4cqw">Sunum kumandaları (PageDown / PageUp) de çalışır.</div>
+  </div></div>
+</div>
+
+<script>
+const EMBEDDED = {"meta": {"title": "Operasyon Kara Böcek", "subtitle": "Bu hikâye kurgudur. Benzerlikler tamamen tesadüf… belki.", "start": "s0"}, "characters": {"hakan": {"name": "Hakan", "color": "#4FC3F7", "expressions": {"normal": "img/hakan_normal.png", "saskin": "img/hakan_saskin.png", "mutlu": "img/hakan_mutlu.png", "kararli": "img/hakan_kararli.png"}}, "yigit": {"name": "Yiğit", "color": "#FFB74D", "expressions": {"normal": "img/yigit_normal.png", "saskin": "img/yigit_saskin.png", "mutlu": "img/yigit_mutlu.png", "kararli": "img/yigit_kararli.png"}}, "irem": {"name": "İrem", "color": "#F06292", "expressions": {"saskin": "img/irem_saskin.png", "kararli": "img/irem_kararli.png", "mutlu": "img/irem_mutlu.png", "normal": "img/irem_normal.png"}}, "sule": {"name": "Şule", "color": "#BA68C8", "expressions": {"normal": "img/sule_normal.png", "saskin": "img/sule_saskin.png", "mutlu": "img/sule_mutlu.png", "kararli": "img/sule_kararli.png"}}, "onur": {"name": "Onur", "color": "#81C784", "expressions": {"normal": "img/onur_normal.png", "saskin": "img/onur_saskin.png", "mutlu": "img/onur_mutlu.png", "kararli": "img/onur_kararli.png"}}, "enes": {"name": "Enes", "color": "#AED581", "expressions": {"normal": "img/enes_normal.png", "saskin": "img/enes_saskin.png", "mutlu": "img/enes_mutlu.png", "kararli": "img/enes_kararli.png"}}, "sedat": {"name": "Sedat", "color": "#7986CB", "expressions": {"normal": "img/sedat_normal.png", "saskin": "img/sedat_saskin.png", "mutlu": "img/sedat_mutlu.png", "kararli": "img/sedat_kararli.png"}}, "talha": {"name": "Talha", "color": "#4DB6AC", "expressions": {"normal": "img/talha_normal.png", "kararli": "img/talha_kararli.png", "mutlu": "img/talha_mutlu.png", "saskin": "img/talha_saskin.png"}}, "musteri": {"name": "Penti Ekibi", "color": "#E57373", "expressions": {"normal": "img/musteri_normal.png", "saskin": "img/musteri_saskin.png", "mutlu": "img/musteri_mutlu.png"}}, "karabocek": {"name": "Kara Böcek", "color": "#212121", "expressions": {"normal": "img/karabocek.png"}}}, "backgrounds": {"ofis_aksam": "bg/ofis_aksam.jpg", "test_masasi": "bg/test_masasi.jpg", "log_odasi": "bg/log_odasi.jpg", "fe_masasi": "bg/fe_masasi.jpg", "kriz_masasi": "bg/kriz_masasi.jpg", "sabah": "bg/sabah.jpg", "kriz_masasi_ok": "bg/kriz_masasi_ok.jpg", "ofis_giris": "bg/ofis_giris.jpg"}, "scenes": {"s0": {"background": "ofis_aksam", "next": "s_giris", "steps": [{"type": "title", "title": "Operasyon Kara Böcek", "subtitle": "Bu hikâye kurgudur. Benzerlikler tamamen tesadüf… belki."}], "music": "tension"}, "s_giris": {"background": "ofis_giris", "music": "calm", "next": "s_ogle", "steps": [{"type": "narration", "text": "Sabah 08:57. Haratres ofisi."}, {"type": "dialog", "character": "talha", "expression": "mutlu", "text": "Günaydın! Dur, kartımı okutayım…"}, {"type": "dialog", "character": "talha", "expression": "saskin", "text": "Kartım yok! Evde unuttum galiba."}, {"type": "dialog", "character": "sedat", "expression": "saskin", "text": "Benimki de dün akşam ceketimde kalmış…"}, {"type": "narration", "text": "Kapıdaki panel yanıp sönüyor: \"Kart bulunamadı. Şifreyi girin.\""}, {"type": "dialog", "character": "sedat", "expression": "normal", "text": "Şifre neydi ya? İpucu ekranda yazıyor ama…"}, {"type": "dialog", "character": "talha", "expression": "kararli", "text": "Bu yıl Penti'de bizi en çok uğraştıran konu! Hadi, yardım edin!"}, {"type": "puzzle", "id": "bulmaca1", "title": "HARATRES GİRİŞ KONTROLÜ", "prompt": "Kart okunamadı. Şifre: bu yıl Penti'de bizi en çok uğraştıran konu", "clue": "🕵️ 🔓 🛡️ 🐞", "answer": "D", "options": [{"key": "A", "label": "Masterpass versiyon 2"}, {"key": "B", "label": "Click and Collect Sipariş İadesi"}, {"key": "C", "label": "Pentilook versiyon 2"}, {"key": "D", "label": "Penetration test Güvenlik Maddeleri"}]}, {"type": "dialog", "character": "sedat", "expression": "mutlu", "text": "Açıldı! Neyse ki bu yılı unutmamışız."}, {"type": "dialog", "character": "talha", "expression": "mutlu", "text": "Hadi, gün uzun. Akşama kampanya var!"}]}, "s_ogle": {"background": "kriz_masasi_ok", "music": "calm", "next": "s1", "steps": [{"type": "narration", "text": "Öğleden sonra 14:00. Yılın son sprint değerlendirmesi."}, {"type": "dialog", "character": "yigit", "expression": "mutlu", "text": "Yıl bitmeden panoya son bir kez bakalım. Bu yıl neler çıkardık?"}, {"type": "cutscene", "id": "sprint_panosu"}, {"type": "dialog", "character": "irem", "expression": "saskin", "text": "On proje mi?! Bir yılda?"}, {"type": "dialog", "character": "onur", "expression": "mutlu", "text": "SAP upgradelerini unutmayın, onlar tek başına bir proje kadar sürdü!"}, {"type": "dialog", "character": "yigit", "expression": "saskin", "text": "Bir dakika… Bir kartın adı silinmiş!"}, {"type": "dialog", "character": "sule", "expression": "kararli", "text": "Emojiler duruyor ama. Hadi, hangi proje olduğunu bulalım!"}, {"type": "puzzle", "id": "bulmaca2", "title": "PROJE PANOSU · KAYIP KART", "prompt": "Bu emojiler bu yıl çıktığımız projelerden hangisi?", "clue": "⭐ 📝 🧑‍💼 💬", "answer": "C", "options": [{"key": "A", "label": "Koleksiyon Sayfaları"}, {"key": "B", "label": "Çoklu Alım Kampanya Gösterimleri"}, {"key": "C", "label": "Değerlendirme Özeti ve Satış Danışmanı Yorumları"}, {"key": "D", "label": "PDP Entity Alanları"}], "success": "✅ Doğru! Kart yerine geldi", "fail": "❌ Yanlış, tekrar deneyin"}, {"type": "dialog", "character": "yigit", "expression": "mutlu", "text": "Pano eksiksiz! Şimdi akşamki kampanyaya hazırlanalım."}]}, "s1": {"background": "ofis_aksam", "steps": [{"type": "narration", "text": "Gün sakin geçti. Akşam oldu; kampanya yayında, siparişler akıyor…"}, {"type": "dialog", "character": "talha", "expression": "mutlu", "text": "Son deploy da sorunsuz geçti. Bu akşam erken çıkıyoruz galiba."}, {"type": "dialog", "character": "sedat", "expression": "saskin", "text": "Bunu söylemeseydin keşke…"}, {"type": "dialog", "character": "hakan", "expression": "normal", "text": "Dynatrace'e son bir bakayım, sonra ben de çıkıyorum."}, {"type": "image", "src": "img/dynatrace_spike.png", "caption": "Dynatrace — başarısız ödeme denemeleri"}, {"type": "dialog", "character": "hakan", "expression": "saskin", "text": "Bir dakika… Normalde dakikada birkaç başarısız ödeme olur. Şu an yüzlerce!"}, {"type": "cutscene", "id": "ilk_isaret"}, {"type": "choice", "id": "karar1", "question": "Hakan ne yapsın?", "options": [{"key": "A", "label": "Emin olmasam da hemen gruba haber vereyim, gerekirse yanlış alarm olsun", "next": "s2", "correct": true}, {"key": "B", "label": "Önce 5 dakika daha veri toplayayım, ekibi boş yere paniğe sokmayayım", "next": "s1_yanlis", "correct": false}]}], "music": "calm"}, "s1_yanlis": {"background": "ofis_aksam", "steps": [{"type": "narration", "text": "5 dakika sonra… veriler toplandı ama saldırı çoktan büyümüştü."}, {"type": "image", "src": "img/dynatrace_tavan.png", "caption": "Dynatrace — grafik tavan yaptı"}, {"type": "dialog", "character": "musteri", "expression": "saskin", "text": "Müşterilerimiz ödeme yapamadığını söylüyor, neler oluyor?!"}, {"type": "rewind", "text": "⏪ Zaman geri sarılıyor… Erken uyarı, geç kesinlikten iyidir.", "next": "s2"}], "music": "tension"}, "s2": {"background": "ofis_aksam", "next": "s3", "steps": [{"type": "chat", "title": "Penti Destek 🚨", "messages": [{"from": "hakan", "text": "🚨 Arkadaşlar, canlıda anormal ödeme trafiği var. Dynatrace'te başarısız ödemeler patlamış durumda. Saldırı olabilir."}, {"from": "yigit", "text": "Herkes hazırda kalsın. Hakan koordinasyon sende, ben müşteri tarafını takip ediyorum."}, {"from": "hakan", "text": "İrem, Şule, canlıda ödeme yapılıp yapılamadığını kontrol edebilir misiniz? 🙏"}, {"from": "hakan", "text": "Onur, Enes, log'lara bakabilir misiniz? Bu istekler nereden geliyor?"}, {"from": "irem", "text": "Bakıyoruz 💪"}, {"from": "onur", "text": "Log'ları açıyorum."}, {"from": "enes", "text": "Ben de istek kaynaklarını çıkarıyorum."}, {"from": "sedat", "text": "FE olarak biz de hazırdayız, haber verin."}]}], "music": "tension"}, "s3": {"background": "test_masasi", "steps": [{"type": "dialog", "character": "sule", "expression": "kararli", "text": "Test senaryosunu çalıştırıyorum: sepete ürün, adres, ödeme…"}, {"type": "dialog", "character": "irem", "expression": "saskin", "text": "Reddedildi! Kartta sorun yok ama ödeme geçmiyor."}, {"type": "dialog", "character": "sule", "expression": "saskin", "text": "Farklı kart, farklı tarayıcı… yine reddedildi."}, {"type": "dialog", "character": "irem", "expression": "kararli", "text": "Hakan, gerçek müşteriler de ödeme yapamıyor. Durum ciddi."}, {"type": "choice", "id": "karar2", "question": "İrem ve Şule ne yapsın?", "options": [{"key": "A", "label": "Vakit kaybetmeden \"ödemeler çalışmıyor\" diye hemen bildirelim", "next": "s3_yanlis", "correct": false}, {"key": "B", "label": "Birkaç dakika ayırıp hangi adımda, hangi cihazda, hangi hatayla reddedildiğini raporlayalım", "next": "s3_dogru", "correct": true}]}], "music": "tension"}, "s3_yanlis": {"background": "log_odasi", "steps": [{"type": "narration", "text": "\"Ödemeler çalışmıyor\" mesajı gruba düştü… ama hangi adımda, kimse bilmiyor."}, {"type": "dialog", "character": "onur", "expression": "saskin", "text": "Hangi sayfada? Hangi hata? Elimizde hiçbir ipucu yok!"}, {"type": "dialog", "character": "enes", "expression": "saskin", "text": "Saatlerdir yanlış yerde arıyoruz…"}, {"type": "rewind", "text": "⏪ Zaman geri sarılıyor… İyi bir rapor, yarı yarıya çözümdür.", "next": "s3_dogru"}], "music": "tension"}, "s3_dogru": {"background": "test_masasi", "next": "s4", "steps": [{"type": "chat", "title": "Penti Destek 🚨", "messages": [{"from": "irem", "text": "📋 Rapor: Ödeme adımında, tüm cihazlarda, kart bilgisi girildikten sonra red. Ekranda hata mesajı da görünmüyor."}, {"from": "sule", "text": "Ekran kayıtlarını ve saatleri ekledim."}, {"from": "onur", "text": "Tam aradığımız buydu, teşekkürler! 🙏"}]}], "music": "tension"}, "s4": {"background": "log_odasi", "next": "s5", "steps": [{"type": "dialog", "character": "onur", "expression": "kararli", "text": "Buldum. Aynı kaynaklardan saniyede yüzlerce ödeme denemesi geliyor. Hepsi küçük tutarlı, hepsi farklı kart."}, {"type": "dialog", "character": "enes", "expression": "saskin", "text": "Bu bir kart test saldırısı. Çalıntı kartların çalışıp çalışmadığını bizim site üzerinden deniyorlar."}, {"type": "dialog", "character": "hakan", "expression": "kararli", "text": "Ödeme sağlayıcı da bu yüzden herkesi bloklamaya başlamış. Gerçek müşteriler arada kalıyor."}, {"type": "dialog", "character": "onur", "expression": "kararli", "text": "İstekleri sınırlıyorum. Enes, sen şüpheli kaynakları kesmeye başla."}, {"type": "cutscene", "id": "salgin"}, {"type": "dialog", "character": "karabocek", "expression": "normal", "text": "Kampanyanız güzel görünüyor. Yazık olacak. — 🪲"}], "music": "action"}, "s5": {"background": "fe_masasi", "steps": [{"type": "chat", "title": "Penti Destek 🚨", "messages": [{"from": "irem", "text": "Bir şey daha var: ödeme sayfasında hata mesajı hiç görünmüyor. Müşteri butona basıyor ve hiçbir şey olmuyor."}]}, {"type": "dialog", "character": "sedat", "expression": "saskin", "text": "Bir dakika… Bu bizim yazdığımız davranış değil."}, {"type": "dialog", "character": "talha", "expression": "kararli", "text": "Botlar formu bizim akışımızı atlayarak gönderiyor, arayüzdeki kontroller devreye bile girmiyor. Hata durumunu yakalayan kısım da bu yoğunlukta takılıyor."}, {"type": "dialog", "character": "sedat", "expression": "kararli", "text": "Kod kontrolüne başlıyoruz. Ben ödeme formunu alıyorum."}, {"type": "dialog", "character": "talha", "expression": "kararli", "text": "Ben de hata yönetimini."}, {"type": "narration", "text": "23:12… 23:26… 23:40…"}, {"type": "choice", "id": "karar3", "question": "FE ekibi ne yapsın?", "options": [{"key": "A", "label": "Düzeltmeyi önce İrem ve Şule test etsin, sonra canlıya alalım", "next": "s6", "correct": true}, {"key": "B", "label": "Müşteriler ödeme yapamıyor, her dakika kayıp: düzeltmeyi hemen canlıya alalım", "next": "s5_yanlis", "correct": false}]}], "music": "action"}, "s5_yanlis": {"background": "fe_masasi", "steps": [{"type": "narration", "text": "Yama canlıda…"}, {"type": "dialog", "character": "sule", "expression": "saskin", "text": "Sepet sayfası bomboş görünüyor!"}, {"type": "dialog", "character": "yigit", "expression": "saskin", "text": "Müşteri arıyor…"}, {"type": "rewind", "text": "⏪ Zaman geri sarılıyor… Test edilmemiş düzeltme, yeni bir krizdir.", "next": "s6"}], "music": "action"}, "s6": {"background": "kriz_masasi", "next": "s7", "steps": [{"type": "dialog", "character": "yigit", "expression": "kararli", "text": "Herkes aynı ekranda. Durum raporu?"}, {"type": "dialog", "character": "onur", "expression": "mutlu", "text": "Şüpheli trafik kesildi. ✅"}, {"type": "dialog", "character": "enes", "expression": "mutlu", "text": "Saldırı kaynakları engellendi. ✅"}, {"type": "dialog", "character": "sedat", "expression": "mutlu", "text": "Ödeme sayfası artık botları ayıklıyor. ✅"}, {"type": "dialog", "character": "talha", "expression": "mutlu", "text": "Kullanıcı da artık net bir hata mesajı görüyor. ✅"}, {"type": "dialog", "character": "sule", "expression": "kararli", "text": "Test ediyorum… ödeme… BAŞARILI! ✅"}, {"type": "dialog", "character": "irem", "expression": "mutlu", "text": "Farklı cihaz, farklı kart… BAŞARILI! ✅"}, {"type": "image", "src": "img/dynatrace_normal.png", "caption": "Dynatrace — her şey normal"}, {"type": "dialog", "character": "hakan", "expression": "mutlu", "text": "Dynatrace'te grafik iniyor… normale döndü."}, {"type": "cutscene", "id": "zafer"}], "music": "action"}, "s7": {"background": "kriz_masasi_ok", "next": "s8", "steps": [{"type": "dialog", "character": "yigit", "expression": "kararli", "text": "Penti ekibini arayalım. Ne olduğunu, ne yaptığımızı ve bundan sonra ne yapacağımızı anlatalım."}, {"type": "dialog", "character": "musteri", "expression": "mutlu", "text": "Sorunu biz fark etmeden çözmüşsünüz. Teşekkürler ekip. 🙏"}], "music": "victory"}, "s8": {"background": "sabah", "steps": [{"type": "narration", "text": "Kara Böcek o gece kaybetti. Ama hikâye burada bitmedi…"}, {"type": "list", "title": "🛡️ Kara Böcek'i bu yılki işlerimiz yendi", "items": ["Penetration test güvenlik maddeleri", "Masterpass versiyon 2", "SAP upgradeleri", "FE, BE ve fonksiyonel ekibin ortak müdahale akışı"]}, {"type": "narration", "text": "Çünkü en iyi takım krizi çözen değil, bir sonrakine hazırlanan takımdır."}, {"type": "leaderboard"}, {"type": "credits", "duration": 42, "title": "OPERASYON KARA BÖCEK", "subtitle": "Bir Haratres yapımı", "sections": [{"title": "Ekip", "rows": [{"name": "Yiğit Yıldız", "role": "PM", "char": "yigit"}, {"name": "Hakan Oral", "role": "Proje Mimarı", "char": "hakan"}]}, {"title": "Backend Developerlar", "rows": [{"name": "Enes Dursun", "char": "enes"}, {"name": "Onur Aran", "char": "onur"}]}, {"title": "Frontend Developerlar", "rows": [{"name": "Sedat Başaran", "char": "sedat"}, {"name": "Talha Gür", "char": "talha"}]}, {"title": "Fonksiyonel Ekip", "rows": [{"name": "İrem Özgür Bayman", "char": "irem"}, {"name": "Şule Ak", "char": "sule"}]}, {"title": "Konuk Oyuncular", "rows": [{"name": "Penti Ekibi", "role": "Her zaman yanımızda", "char": "musteri"}, {"name": "Kara Böcek", "role": "Kendisi (kimliği hâlâ bilinmiyor)", "char": "karabocek"}]}, {"title": "Special Thanks To", "stats": [{"label": "İçilen kahve sayısı", "value": "15"}, {"label": "Gece deploy sayısı", "value": "2"}, {"label": "İrem'in \"Ekranımı paylaşıyorum\" deme sayısı", "value": "3.677.890"}, {"label": "Sedat'ın maddelere talip olduğu zamanlar", "value": "10.987.456"}, {"label": "Kartını evde unutan developer", "value": "2"}, {"label": "\"Acil değil ama…\" ile başlayan mesajlar", "value": "∞"}, {"label": "Cuma 17:59'da basılmayan deploy butonu", "value": "1 kahraman"}, {"label": "Geri alınan Ctrl+Z sayısı", "value": "Sayaç da geri alındı"}, {"label": "Dynatrace", "value": "7/24 nöbetçi"}]}], "end": "Teşekkürler 💙", "endSub": "Haratres · 2026"}], "music": "victory"}}};
+/* ===== SES: Web Audio ile üretilen müzik ve efektler ===== */
+const AU = { ctx:null, master:null, mbus:null, sfx:null, muted:false, musicOn:true, mood:null, step:0, next:0, file:null, duck:1 };
+function audioInit() {
+  if (AU.ctx) { AU.ctx.resume(); return; }
+  try { AU.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  const c = AU.ctx;
+  AU.master = c.createGain(); AU.master.gain.value = .9; AU.master.connect(c.destination);
+  AU.music = c.createGain(); AU.music.gain.value = .32; AU.music.connect(AU.master);
+  AU.sfx = c.createGain(); AU.sfx.gain.value = .75; AU.sfx.connect(AU.master);
+  setInterval(tick, 50);
+  if (state) setMusic(DATA.scenes[state.scene].music);
+}
+function now() { return AU.ctx.currentTime; }
+function tone(f, d, type = "sine", v = .2, t = 0, dest = AU.sfx, f2 = null, atk = .005) {
+  const c = AU.ctx, o = c.createOscillator(), g = c.createGain(), s = now() + t;
+  o.type = type; o.frequency.setValueAtTime(f, s);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, s + d);
+  g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + atk); g.gain.exponentialRampToValueAtTime(.0001, s + d);
+  o.connect(g); g.connect(dest); o.start(s); o.stop(s + d + .05);
+}
+let NOISE;
+function noise(d, v = .2, t = 0, ftype = "highpass", ff = 6000, dest = AU.sfx, ff2 = null) {
+  const c = AU.ctx;
+  if (!NOISE) { NOISE = c.createBuffer(1, c.sampleRate, c.sampleRate); const a = NOISE.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), st = now() + t;
+  s.buffer = NOISE; s.loop = true; f.type = ftype; f.frequency.setValueAtTime(ff, st);
+  if (ff2) f.frequency.exponentialRampToValueAtTime(ff2, st + d);
+  g.gain.setValueAtTime(v, st); g.gain.exponentialRampToValueAtTime(.0001, st + d);
+  s.connect(f); f.connect(g); g.connect(dest); s.start(st); s.stop(st + d + .05);
+}
+const SFX = {
+  type()    { tone(1700 + Math.random() * 500, .025, "square", .025); },
+  evil()    { tone(90 + Math.random() * 60, .05, "sawtooth", .06); },
+  notify()  { tone(880, .09, "sine", .22); tone(1320, .14, "sine", .18, .07); },
+  choice()  { tone(130, .7, "sine", .55, 0, AU.sfx, 50); noise(.6, .25, 0, "bandpass", 300, AU.sfx, 4000); tone(392, .35, "triangle", .12, .15); tone(523, .45, "triangle", .12, .25); },
+  pick()    { tone(660, .1, "triangle", .25); tone(990, .2, "triangle", .22, .08); },
+  rewind()  { tone(900, 1.1, "sawtooth", .12, 0, AU.sfx, 110); tone(600, 1.1, "square", .06, .05, AU.sfx, 80); noise(1.1, .12, 0, "bandpass", 2500, AU.sfx, 300); },
+  alert()   { for (let i = 0; i < 4; i++) tone(i % 2 ? 660 : 880, .2, "square", .1, i * .21); },
+  glitch()  { for (let i = 0; i < 7; i++) { const t = i * .06 + Math.random() * .03; noise(.05, .25, t, "highpass", 1500 + Math.random() * 5000); tone(60 + Math.random() * 400, .05, "square", .08, t); } },
+  sparkle() { [1568, 2093, 2637].forEach((f, i) => tone(f, .25, "sine", .12, i * .06)); },
+  success() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .5, "triangle", .2, i * .1)); },
+  boom()    { tone(120, .9, "sine", .6, 0, AU.sfx, 35); noise(.8, .35, 0, "lowpass", 900, AU.sfx, 80); },
+};
+function playSfx(name) {
+  if (!AU.ctx || AU.muted) return;
+  if (SFX[name]) return SFX[name]();
+  const a = new Audio(name); a.volume = .8; a.play().catch(() => {});   // ör. "audio/alarm.mp3"
+}
+
+/* müzik: ruh haline göre adım sıralayıcı */
+const N = n => 440 * Math.pow(2, (n - 69) / 12);
+const MOODS = {
+  calm:    { bpm: 84,  chords: [[57,60,64],[53,57,60],[48,52,55],[55,59,62]] },
+  tension: { bpm: 100, chords: [[45,48,52],[45,48,53],[44,48,51],[45,48,52]] },
+  action:  { bpm: 128, chords: [[45,48,52],[41,45,48],[43,47,50],[40,44,47]] },
+  victory: { bpm: 96,  chords: [[48,52,55],[43,47,50],[45,48,52],[41,45,48]] },
+};
+function playStep(m, i, t) {
+  const M = MOODS[m], bar = Math.floor(i / 16) % 4, s = i % 16, ch = M.chords[bar], dest = AU.mbus, at = t - now();
+  if (at < 0) return;
+  if (m === "calm") {
+    if (s === 0) ch.forEach(n => tone(N(n), 2.6, "triangle", .07, at, dest, null, .4));
+    if (s % 2 === 0) tone(N(ch[(s / 2) % 3] + 12), .3, "sine", .05, at, dest);
+  } else if (m === "tension") {
+    if (s === 0) { tone(N(33), 2.5, "sawtooth", .05, at, dest, null, .3); tone(N(ch[2] + 12), 2.4, "sine", .03, at, dest, null, .8); }
+    if (s % 2 === 0) tone(N(45), .18, "triangle", s % 8 === 0 ? .16 : .09, at, dest);
+    if (s % 4 === 2) noise(.04, .04, at, "highpass", 8000, dest);
+    if (s === 14 && bar === 3) tone(N(75), .6, "sine", .04, at, dest);
+  } else if (m === "action") {
+    if (s % 4 === 0) tone(110, .25, "sine", .5, at, dest, 40);
+    if (s % 8 === 4) noise(.12, .12, at, "bandpass", 1800, dest);
+    if (s % 2 === 1) noise(.03, .05, at, "highpass", 9000, dest);
+    tone(N(ch[0] - 12 + (s % 4 === 3 ? 7 : 0)), .12, "sawtooth", .07, at, dest);
+    if (s === 0 || s === 6 || s === 12) ch.forEach(n => tone(N(n + 12), .15, "square", .025, at, dest));
+  } else if (m === "victory") {
+    if (s === 0) ch.forEach(n => tone(N(n + 12), 2.2, "triangle", .07, at, dest, null, .2));
+    if (s % 2 === 0) tone(N(ch[(s / 2) % 3] + 24), .25, "triangle", .06, at, dest);
+    if (s % 4 === 0) tone(N(ch[0] - 12), .4, "sine", .18, at, dest);
+  }
+}
+function tick() {
+  if (!AU.ctx || !AU.mood) return;
+  const M = MOODS[AU.mood];
+  while (AU.next < now() + .2) { playStep(AU.mood, AU.step, AU.next); AU.next += 60 / M.bpm / 4; AU.step++; }
+}
+function fadeOutBus(bus) { if (!bus) return; bus.gain.cancelScheduledValues(now()); bus.gain.setTargetAtTime(0, now(), .4); setTimeout(() => bus.disconnect(), 2500); }
+function setMusic(m) {
+  if (!AU.ctx) return;
+  const key = AU.musicOn ? (m || null) : null;
+  if (key === AU.curKey) return;
+  AU.curKey = key;
+  fadeOutBus(AU.mbus); AU.mbus = null; AU.mood = null;
+  if (AU.file) { const f = AU.file; AU.file = null; let v = f.volume; const iv = setInterval(() => { v -= .05; if (v <= 0) { f.pause(); clearInterval(iv); } else f.volume = v; }, 60); }
+  if (!key) return;
+  if (MOODS[key]) {
+    AU.mbus = AU.ctx.createGain(); AU.mbus.gain.value = 0; AU.mbus.connect(AU.music);
+    AU.mbus.gain.setTargetAtTime(1, now(), .5);
+    AU.mood = key; AU.step = 0; AU.next = now() + .05;
+  } else {                                   // kendi müzik dosyanız: "audio/gerilim.mp3"
+    const a = new Audio(key); a.loop = true; a.volume = 0; AU.file = a;
+    a.play().then(() => { let v = 0; const iv = setInterval(() => { v = Math.min(.6, v + .05); a.volume = AU.muted ? 0 : v * AU.duck; if (v >= .6) clearInterval(iv); }, 60); }).catch(() => {});
+  }
+}
+function duck(on) {
+  if (!AU.ctx) return;
+  AU.duck = on ? .15 : 1;
+  AU.music.gain.setTargetAtTime(.32 * AU.duck, now(), .2);
+  if (AU.file) AU.file.volume = AU.muted ? 0 : .6 * AU.duck;
+}
+function toggleMute() {
+  AU.muted = !AU.muted;
+  if (AU.master) AU.master.gain.setTargetAtTime(AU.muted ? 0 : .9, now(), .05);
+  if (AU.file) AU.file.volume = AU.muted ? 0 : .6 * AU.duck;
+  toast(AU.muted ? "🔇 Ses kapalı" : "🔊 Ses açık");
+}
+function toggleMusic() {
+  AU.musicOn = !AU.musicOn; AU.curKey = undefined;
+  setMusic(state && DATA.scenes[state.scene].music);
+  toast(AU.musicOn ? "🎵 Müzik açık" : "🎵 Müzik kapalı");
+}
+function autoSfx(st) {
+  if (st.sfx) return playSfx(st.sfx);
+  const t = st.type;
+  if (t === "chat") playSfx("notify");
+  else if (t === "choice") playSfx("choice");
+  else if (t === "rewind") playSfx("rewind");
+  else if (t === "list" && state.sub > 0) playSfx("sparkle");
+  else if (t === "end") playSfx("success");
+  else if (t === "image" && /spike|tavan/.test(st.src || "")) playSfx("alert");
+  else if (t === "image" && /normal/.test(st.src || "")) playSfx("success");
+  else if (t === "dialog" && st.character === "karabocek") playSfx("glitch");
+}
+
+/* ===== ARA SAHNELER: oynatıcı içinde çizilen animasyonlar ===== */
+const CW = 1600, CH = 900;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const bgImgs = {};
+function bgImage(key) {
+  if (!bgImgs[key]) { const i = new Image(); i.src = DATA.backgrounds[key]; bgImgs[key] = i; }
+  return bgImgs[key];
+}
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+/* --- Kara Böcek: yandan (yürürken) --- */
+function bugSide(c, x, y, s, phase, glow = 1) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.lineCap = "round"; c.lineJoin = "round";
+  for (let i = 0; i < 3; i++) {                      // bacaklar
+    const lx = -16 + i * 16, sw = Math.sin(phase + i * 2.1) * 7;
+    c.strokeStyle = "#0d0d10"; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(lx, -12); c.lineTo(lx + sw - 4, -4); c.lineTo(lx + sw - 8, 0); c.stroke();
+    c.strokeStyle = "#26262d";
+    c.beginPath(); c.moveTo(lx + 2, -12); c.lineTo(lx - sw + 4, -4); c.lineTo(lx - sw + 2, 0); c.stroke();
+  }
+  const g = c.createLinearGradient(0, -44, 0, -6);
+  g.addColorStop(0, "#4a4a55"); g.addColorStop(.35, "#16161b"); g.addColorStop(1, "#050507");
+  c.fillStyle = g; c.strokeStyle = "#000"; c.lineWidth = 3;
+  c.beginPath(); c.ellipse(-2, -24, 32, 19, 0, 0, Math.PI * 2); c.fill(); c.stroke();   // kabuk
+  c.fillStyle = "rgba(255,255,255,.35)";
+  c.beginPath(); c.ellipse(-10, -35, 14, 4, -.2, 0, Math.PI * 2); c.fill();                // parlama
+  c.save(); c.shadowColor = "#ff2a3d"; c.shadowBlur = 10 * glow;                          // devre çizgileri
+  c.strokeStyle = `rgba(255,60,80,${.55 + .4 * glow})`; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(-26, -22); c.lineTo(-12, -22); c.lineTo(-6, -30); c.lineTo(10, -30);
+  c.moveTo(-20, -14); c.lineTo(0, -14); c.lineTo(6, -20); c.lineTo(20, -20); c.stroke();
+  c.fillStyle = "#ff3b4e"; [[10, -30], [20, -20], [-26, -22]].forEach(([a, b]) => { c.beginPath(); c.arc(a, b, 2.6, 0, 7); c.fill(); });
+  c.restore();
+  c.fillStyle = "#121216"; c.beginPath(); c.arc(32, -20, 13, 0, 7); c.fill(); c.stroke();    // kafa
+  c.strokeStyle = "#0d0d10"; c.lineWidth = 3;                                              // antenler
+  const w = Math.sin(phase * 1.7) * 3;
+  c.beginPath(); c.moveTo(36, -31); c.quadraticCurveTo(44, -48, 54 + w, -52); c.moveTo(30, -32); c.quadraticCurveTo(34, -52, 42 - w, -58); c.stroke();
+  c.save(); c.shadowColor = "#ff1e32"; c.shadowBlur = 14 * glow; c.fillStyle = "#ff2a3d";  // göz
+  c.beginPath(); c.arc(38, -23, 4.5, 0, 7); c.fill(); c.restore();
+  c.restore();
+}
+
+/* --- Kara Böcek: önden (kameraya bakarken) --- */
+function bugFront(c, x, y, s, glow, t) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.lineCap = "round"; c.strokeStyle = "#000"; c.lineWidth = 3;
+  const sh = c.createRadialGradient(-12, -30, 4, 0, -10, 60);
+  sh.addColorStop(0, "#55555f"); sh.addColorStop(.4, "#17171c"); sh.addColorStop(1, "#040405");
+  c.fillStyle = sh; c.beginPath(); c.ellipse(0, 6, 52, 34, 0, 0, 7); c.fill(); c.stroke();             // gövde
+  c.strokeStyle = "#0d0d10"; c.lineWidth = 4;
+  const w = Math.sin(t * 6) * 4;
+  c.beginPath(); c.moveTo(-14, -34); c.quadraticCurveTo(-30, -70, -46 + w, -78); c.moveTo(14, -34); c.quadraticCurveTo(30, -70, 46 - w, -78); c.stroke();
+  const hg = c.createRadialGradient(-10, -26, 3, 0, -14, 40);
+  hg.addColorStop(0, "#5a5a66"); hg.addColorStop(.45, "#18181d"); hg.addColorStop(1, "#050507");
+  c.fillStyle = hg; c.strokeStyle = "#000"; c.lineWidth = 3;
+  c.beginPath(); c.arc(0, -14, 32, 0, 7); c.fill(); c.stroke();                                       // kafa
+  c.save(); c.shadowColor = "#ff2a3d"; c.shadowBlur = 8; c.strokeStyle = "rgba(255,60,80,.8)"; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(-22, -36); c.lineTo(-10, -36); c.lineTo(-4, -42); c.moveTo(22, -36); c.lineTo(10, -36); c.lineTo(4, -42);
+  c.moveTo(-40, 14); c.lineTo(-20, 14); c.lineTo(-12, 24); c.moveTo(40, 14); c.lineTo(20, 14); c.lineTo(12, 24); c.stroke(); c.restore();
+  for (const ex of [-13, 13]) {                                                                         // gözler
+    c.save(); c.shadowColor = "#ff1e32"; c.shadowBlur = 30 * glow;
+    const eg = c.createRadialGradient(ex, -14, 1, ex, -14, 12);
+    eg.addColorStop(0, "#fff3c4"); eg.addColorStop(.35, "#ff4a2a"); eg.addColorStop(1, "#b0001a");
+    c.fillStyle = eg; c.beginPath(); c.ellipse(ex, -14, 10, 12, 0, 0, 7); c.fill(); c.restore();
+  }
+  c.strokeStyle = "#0d0d10"; c.lineWidth = 4;                                                          // çeneler
+  c.beginPath(); c.moveTo(-8, 14); c.quadraticCurveTo(-14, 24, -4, 28); c.moveTo(8, 14); c.quadraticCurveTo(14, 24, 4, 28); c.stroke();
+  c.restore();
+}
+
+/* --- monitör + Dynatrace grafiği --- */
+const MON = { x: 230, y: 70, w: 1140, h: 640, bz: 30 };
+const SCR = { x: MON.x + MON.bz, y: MON.y + MON.bz, w: MON.w - 2 * MON.bz, h: MON.h - 2 * MON.bz };
+const GR = { x: SCR.x + 60, y: SCR.y + 110, w: SCR.w - 120, h: SCR.h - 170 };
+function graphY(v) { return GR.y + GR.h - v * GR.h; }
+function drawScreen(c, vals, redUpTo, alarm) {
+  c.fillStyle = "#ffffff"; c.fillRect(SCR.x, SCR.y, SCR.w, SCR.h);
+  c.fillStyle = "#f1f3f7"; c.fillRect(SCR.x, SCR.y, SCR.w, 64);
+  c.fillStyle = "#6b4ce6"; rr(c, SCR.x + 24, SCR.y + 18, 28, 28, 6); c.fill();
+  c.fillStyle = "#2d3142"; c.font = "700 26px 'Segoe UI', Arial, sans-serif"; c.fillText("Dynatrace", SCR.x + 64, SCR.y + 41);
+  c.fillStyle = "#6b7280"; c.font = "500 22px 'Segoe UI', Arial, sans-serif"; c.fillText("Başarısız ödeme denemeleri / dk", GR.x, GR.y - 22);
+  if (alarm > 0) {
+    c.globalAlpha = alarm; c.fillStyle = "#ef4444"; rr(c, SCR.x + SCR.w - 300, SCR.y + 14, 276, 36, 18); c.fill();
+    c.fillStyle = "#fff"; c.font = "700 20px 'Segoe UI', Arial, sans-serif"; c.fillText("⚠ Anormal aktivite", SCR.x + SCR.w - 280, SCR.y + 39); c.globalAlpha = 1;
+  }
+  c.strokeStyle = "#e5e7eb"; c.lineWidth = 2;
+  for (let i = 0; i <= 4; i++) { const y = GR.y + i * GR.h / 4; c.beginPath(); c.moveTo(GR.x, y); c.lineTo(GR.x + GR.w, y); c.stroke(); }
+  const n = vals.length, px = i => GR.x + i / (n - 1) * GR.w;
+  c.beginPath(); c.moveTo(px(0), graphY(vals[0])); for (let i = 1; i < n; i++) c.lineTo(px(i), graphY(vals[i]));
+  c.lineTo(GR.x + GR.w, GR.y + GR.h); c.lineTo(GR.x, GR.y + GR.h); c.closePath();
+  c.fillStyle = "rgba(59,130,246,.08)"; c.fill();
+  c.lineWidth = 5; c.lineJoin = "round";
+  c.strokeStyle = "#3b82f6"; c.beginPath(); for (let i = 0; i < n; i++) { const X = px(i); i ? c.lineTo(X, graphY(vals[i])) : c.moveTo(X, graphY(vals[i])); } c.stroke();
+  if (redUpTo > GR.x) {
+    c.save(); c.beginPath(); c.rect(GR.x - 5, SCR.y, redUpTo - GR.x + 5, SCR.h); c.clip();
+    c.strokeStyle = "#ef4444"; c.shadowColor = "rgba(239,68,68,.6)"; c.shadowBlur = 12;
+    c.beginPath(); for (let i = 0; i < n; i++) { const X = px(i); i ? c.lineTo(X, graphY(vals[i])) : c.moveTo(X, graphY(vals[i])); } c.stroke();
+    c.restore();
+  }
+}
+function drawBezel(c) {
+  c.fillStyle = "#6b7280"; c.fillRect(CW / 2 - 40, MON.y + MON.h, 80, 120);
+  rr(c, CW / 2 - 200, MON.y + MON.h + 110, 400, 26, 10); c.fill();
+  c.save(); c.beginPath(); rr(c, MON.x, MON.y, MON.w, MON.h, 26); c.rect(SCR.x, SCR.y, SCR.w, SCR.h);
+  c.fillStyle = "#2d3142"; c.fill("evenodd"); c.restore();
+  c.strokeStyle = "#1b1e2a"; c.lineWidth = 4; rr(c, MON.x, MON.y, MON.w, MON.h, 26); c.stroke();
+  c.fillStyle = "#4ade80"; c.beginPath(); c.arc(CW / 2, MON.y + MON.h - 14, 5, 0, 7); c.fill();
+}
+
+let GBUF;
+function glitch(c, amt) {
+  if (amt <= 0) return;
+  if (!GBUF) { GBUF = document.createElement("canvas"); GBUF.width = CW; GBUF.height = CH; }
+  const b = GBUF.getContext("2d"); b.clearRect(0, 0, CW, CH); b.drawImage(c.canvas, 0, 0);
+  const n = 4 + amt * 18 | 0;
+  for (let i = 0; i < n; i++) {
+    const y = Math.random() * CH, h = 6 + Math.random() * 60 * amt, dx = (Math.random() - .5) * 160 * amt;
+    c.drawImage(GBUF, 0, y, CW, h, dx, y, CW, h);
+  }
+  c.save(); c.globalCompositeOperation = "screen"; c.globalAlpha = .35 * amt;
+  c.drawImage(GBUF, 8 * amt, 0); c.fillStyle = "rgba(255,0,60,.25)"; c.fillRect(0, 0, CW, CH);
+  c.globalAlpha = .25 * amt; c.drawImage(GBUF, -8 * amt, 0); c.restore();
+  for (let i = 0; i < 6 * amt; i++) { c.fillStyle = Math.random() < .5 ? "rgba(255,40,70,.5)" : "rgba(0,229,255,.4)"; c.fillRect(Math.random() * CW, Math.random() * CH, 40 + Math.random() * 300, 3 + Math.random() * 8); }
+}
+
+const CUTS = {
+  /* Video 1: İlk İşaret (~7.6 sn) */
+  ilk_isaret: {
+    dur: 7.6,
+    cues: [[.15, "zoom"], [1.0, "peek"], [2.3, "walk"], [2.3, "rise"], [4.5, "hum"], [5.5, "glitch"]],
+    draw(c, t, S) {
+      const N = 44, base = [];
+      for (let i = 0; i < N; i++) base.push(.12 + .04 * Math.sin(i * 1.3 + t * 1.5) + .025 * Math.sin(i * 3.7));
+      const walk = ease(prog(t, 2.3, 4.5));
+      const bugX = GR.x + 30 + walk * (GR.w * .78);
+      const lift = prog(t, 2.3, 4.6);
+      const vals = base.map((v, i) => {
+        const x = GR.x + i / (N - 1) * GR.w;
+        if (x > bugX + 10) return v;
+        const d = (bugX - x) / GR.w;
+        return v + lift * .72 * Math.exp(-d * 3.2) * clamp((x - GR.x) / (GR.w * .25));
+      });
+      const z = .86 + .14 * ease(prog(t, 0, 1.1)) + .04 * ease(prog(t, 4.5, 5.4));
+      c.clearRect(0, 0, CW, CH);
+      const bg = bgImage("ofis_aksam");
+      c.save(); c.translate(CW / 2, CH / 2); c.scale(1 + (z - .86) * .6, 1 + (z - .86) * .6); c.translate(-CW / 2, -CH / 2);
+      if (bg.complete && bg.naturalWidth) c.drawImage(bg, 0, 0, CW, CH); else { c.fillStyle = "#e9c9a8"; c.fillRect(0, 0, CW, CH); }
+      c.restore();
+      c.fillStyle = `rgba(20,14,30,${.35 + .3 * prog(t, 4.4, 5.2)})`; c.fillRect(0, 0, CW, CH);
+      c.save(); c.translate(CW / 2, CH / 2); c.scale(z, z); c.translate(-CW / 2, -CH / 2);
+      const alarm = prog(t, 3.6, 3.9) * (Math.sin(t * 10) > -.2 ? 1 : .55);
+      drawScreen(c, vals, t > 2.3 ? bugX : 0, alarm);
+      const px = i => GR.x + i / (N - 1) * GR.w;
+      const yAt = X => { const f = (X - GR.x) / GR.w * (N - 1), i = clamp(Math.floor(f), 0, N - 2), r = f - i; return graphY(vals[i] * (1 - r) + vals[i + 1] * r); };
+      const bugAlpha = 1 - prog(t, 5.5, 6.3);
+      if (t < 4.5) {
+        let x, y, ph;
+        if (t < 2.3) { const pk = ease(prog(t, 1.0, 2.1)); x = SCR.x - 70 + pk * 110; y = yAt(GR.x + 30) - 2; ph = t * 4; }
+        else { x = bugX - 10; y = yAt(bugX) - 2; ph = t * 16; }
+        c.save(); if (t < 2.3) { c.beginPath(); c.rect(SCR.x, SCR.y, SCR.w, SCR.h); c.clip(); }
+        bugSide(c, x, y, 1.6, ph, .6 + .4 * Math.sin(t * 5));
+        c.restore();
+      } else if (bugAlpha > 0) {
+        const tf = prog(t, 4.5, 5.2), x = bugX - 10, y = yAt(bugX) - 40;
+        c.globalAlpha = bugAlpha;
+        bugFront(c, x, y, 1.4 + ease(tf) * 1.1, .6 + .4 * Math.sin(t * 9), t);
+        c.globalAlpha = 1;
+        if (t > 5.5) {                                                // piksellere ayrılma
+          const k = prog(t, 5.5, 6.4);
+          for (let i = 0; i < 70; i++) {
+            const a = i * 2.39996, r = 30 + k * (60 + (i * 37) % 160);
+            c.fillStyle = i % 3 ? `rgba(20,20,26,${1 - k})` : `rgba(255,50,70,${1 - k})`;
+            c.fillRect(x + Math.cos(a) * r * .8, y + Math.sin(a) * r * .5 - k * 40, 10 - 6 * k, 10 - 6 * k);
+          }
+        }
+      }
+      drawBezel(c);
+      c.restore();
+      if (t > 4.5 && t < 5.6) {                                       // kırmızı nabız
+        const v = c.createRadialGradient(CW / 2, CH / 2, 200, CW / 2, CH / 2, 900);
+        v.addColorStop(0, "rgba(255,0,40,0)"); v.addColorStop(1, `rgba(255,0,40,${.25 + .15 * Math.sin(t * 9)})`);
+        c.fillStyle = v; c.fillRect(0, 0, CW, CH);
+      }
+      glitch(c, t > 5.4 && t < 6.5 ? (1 - Math.abs(t - 5.85) / .55) : 0);
+    }
+  }
+};
+
+/* ara sahne sesleri */
+Object.assign(SFX, {
+  zoom()  { noise(1.0, .12, 0, "bandpass", 300, AU.sfx, 1800); },
+  peek()  { for (let i = 0; i < 6; i++) tone(2600 + Math.random() * 600, .02, "square", .05, i * .17); },
+  walk()  { for (let i = 0; i < 14; i++) tone(2200 + Math.random() * 900, .018, "square", .05, i * .15); },
+  rise()  { tone(180, 2.2, "sawtooth", .07, 0, AU.sfx, 900); tone(270, 2.2, "sine", .05, .1, AU.sfx, 1350); },
+  hum()   { tone(55, 1.1, "sawtooth", .16, 0, AU.sfx, 48); tone(1760, .9, "sine", .04, .1, AU.sfx, 2100); },
+});
+
+/* --- küçük böcek sprite'ları (performans için önceden çizilir) --- */
+let BSPR;
+function bugSprites() {
+  if (BSPR) return BSPR;
+  BSPR = [0, Math.PI].map(ph => {
+    const cv = document.createElement("canvas"); cv.width = 150; cv.height = 100;
+    bugSide(cv.getContext("2d"), 60, 80, 1, ph, .8); return cv;
+  });
+  return BSPR;
+}
+function miniBug(c, x, y, s, ang, frame) {
+  const sp = bugSprites()[frame & 1];
+  c.save(); c.translate(x, y); c.rotate(ang); c.drawImage(sp, -75 * s, -55 * s, 150 * s, 100 * s); c.restore();
+}
+function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function card(c, x, y, s, ang, col) {
+  c.save(); c.translate(x, y); c.rotate(ang); c.scale(s, s);
+  c.fillStyle = col; c.strokeStyle = "#1b1e2a"; c.lineWidth = 3; rr(c, -45, -28, 90, 56, 8); c.fill(); c.stroke();
+  c.fillStyle = "#f5c84c"; rr(c, -34, -12, 18, 14, 3); c.fill();
+  c.fillStyle = "rgba(255,255,255,.7)"; c.fillRect(-34, 10, 60, 5); c.fillRect(-34, 18, 36, 4);
+  c.restore();
+}
+function drawCheckout(c, t) {
+  c.fillStyle = "#ffffff"; c.fillRect(SCR.x, SCR.y, SCR.w, SCR.h);
+  c.fillStyle = "#f1f3f7"; c.fillRect(SCR.x, SCR.y, SCR.w, 64);
+  c.fillStyle = "#2d3142"; c.font = "800 28px 'Segoe UI', Arial, sans-serif"; c.fillText("Ödeme", SCR.x + 30, SCR.y + 42);
+  c.fillStyle = "#9aa3b8"; c.font = "500 20px 'Segoe UI', Arial, sans-serif"; c.fillText("Sepet  ›  Adres  ›  Ödeme", SCR.x + 150, SCR.y + 40);
+  const fx = SCR.x + 60, fy = SCR.y + 110;
+  const lbl = ["Kart üzerindeki isim", "Kart numarası", "Son kullanma tarihi", "CVV"];
+  c.font = "600 18px 'Segoe UI', Arial, sans-serif";
+  lbl.forEach((l, i) => {
+    c.fillStyle = "#6b7280"; c.fillText(l, fx, fy + i * 92);
+    c.fillStyle = "#f3f4f6"; c.strokeStyle = "#d1d5db"; c.lineWidth = 2; rr(c, fx, fy + 12 + i * 92, 560, 50, 10); c.fill(); c.stroke();
+  });
+  c.fillStyle = "#2d3142"; rr(c, fx, fy + 380, 560, 58, 12); c.fill();
+  c.fillStyle = "#fff"; c.font = "700 22px 'Segoe UI', Arial, sans-serif"; c.fillText("Ödemeyi tamamla", fx + 200, fy + 417);
+  c.fillStyle = "#f9fafb"; c.strokeStyle = "#e5e7eb"; rr(c, SCR.x + 700, fy, 340, 300, 14); c.fill(); c.stroke();
+  c.fillStyle = "#2d3142"; c.font = "700 22px 'Segoe UI', Arial, sans-serif"; c.fillText("Sipariş özeti", SCR.x + 725, fy + 40);
+  c.fillStyle = "#d1d5db"; [80, 120, 160].forEach(y => c.fillRect(SCR.x + 725, fy + y, 280, 10));
+}
+function denyToast(c, x, y, a) {
+  c.globalAlpha = a; c.fillStyle = "#ef4444"; c.strokeStyle = "#991b1b"; c.lineWidth = 2;
+  rr(c, x, y, 300, 46, 10); c.fill(); c.stroke();
+  c.fillStyle = "#fff"; c.font = "700 19px 'Segoe UI', Arial, sans-serif"; c.fillText("✕  Ödeme reddedildi", x + 18, y + 30);
+  c.globalAlpha = 1;
+}
+function silhouetteTargets(n, cx, cy) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const a = rnd(i + 5) * Math.PI * 2, r = Math.sqrt(rnd(i + 9));
+    if (i % 3 === 0) out.push([cx + Math.cos(a) * r * 70, cy - 95 + Math.sin(a) * r * 70]);
+    else out.push([cx + Math.cos(a) * r * 150, cy + 10 + Math.sin(a) * r * 100]);
+  }
+  return out;
+}
+const WIDE_MON = [[508, 368, 224, 154], [768, 368, 224, 154], [1028, 408, 174, 114], [1300, 300, 120, 330], [1440, 300, 120, 330]];
+
+Object.assign(CUTS, {
+  /* Video 2: Salgın (~11 sn) */
+  salgin: {
+    dur: 11.2,
+    cues: [[.1, "zoom"], [1.0, "cards"], [2.0, "denies"], [2.6, "swarm"], [6.0, "alert"], [6.1, "swarm"], [8.2, "converge"], [9.5, "boom"], [9.55, "glitch"]],
+    draw(c, t, S) {
+      if (!S.init) {
+        S.init = 1; S.cards = []; S.bugs = []; S.last = 0;
+        const cols = ["#3b82f6", "#8b5cf6", "#0ea5e9", "#f59e0b", "#10b981", "#ec4899"];
+        for (let i = 0; i < 34; i++) {
+          const left = i % 2 === 0, t0 = 1 + i * .09;
+          S.cards.push({ t0, t1: t0 + .7, sx: left ? -120 : CW + 120, sy: 120 + rnd(i) * 650,
+            tx: SCR.x + 80 + rnd(i + 50) * 600, ty: SCR.y + 140 + rnd(i + 80) * 380, col: cols[i % cols.length], hit: 0 });
+        }
+      }
+      const dt = Math.max(0, Math.min(.05, t - S.last)); S.last = t;
+      // kartlar çarpınca böcek doğar
+      S.cards.forEach((k, i) => { if (!k.hit && t >= k.t1) { k.hit = 1; S.bugs.push({ x: k.tx, y: k.ty, a: rnd(i) * 6.28, sp: 60 + rnd(i + 3) * 60 }); } });
+      // bölünerek çoğalma
+      S.split = S.split || 3;
+      while (t > S.split && S.split < 6) { S.bugs.slice().forEach((b, i) => { if (S.bugs.length < 140) S.bugs.push({ x: b.x + 10, y: b.y + 10, a: b.a + 2, sp: b.sp }); }); S.split += .7; }
+      S.bugs.forEach((b, i) => {
+        b.a += (Math.sin(t * 2 + i) * .9) * dt * 3; b.x += Math.cos(b.a) * b.sp * dt; b.y += Math.sin(b.a) * b.sp * dt;
+        if (b.x < SCR.x + 20 || b.x > SCR.x + SCR.w - 20) b.a = Math.PI - b.a;
+        if (b.y < SCR.y + 70 || b.y > SCR.y + SCR.h - 20) b.a = -b.a;
+        b.x = clamp(b.x, SCR.x + 20, SCR.x + SCR.w - 20); b.y = clamp(b.y, SCR.y + 70, SCR.y + SCR.h - 20);
+      });
+      c.clearRect(0, 0, CW, CH);
+      const bg = bgImage("log_odasi"), wide = ease(prog(t, 6, 6.9));
+      // geniş plan
+      if (wide > 0) {
+        c.globalAlpha = wide;
+        if (bg.complete && bg.naturalWidth) c.drawImage(bg, 0, 0, CW, CH);
+        c.fillStyle = `rgba(80,0,20,${.35 + .12 * Math.sin(t * 8)})`; c.fillRect(0, 0, CW, CH);
+        // sunucu ışıkları kırmızı yanıp söner
+        for (let r = 0; r < 2; r++) for (let j = 0; j < 9; j++) if (Math.sin(t * 9 + j + r) > 0) {
+          c.fillStyle = "#ff2a3d"; c.beginPath(); c.arc(1324 + r * 140, 326 + j * 34, 5, 0, 7); c.fill();
+        }
+        c.globalAlpha = 1;
+      }
+      // yakın plan (monitör)
+      if (wide < 1) {
+        const z = (.88 + .12 * ease(prog(t, 0, 1))) * (1 - .55 * wide);
+        c.globalAlpha = 1 - wide;
+        if (bg.complete && bg.naturalWidth) c.drawImage(bg, 0, 0, CW, CH);
+        c.fillStyle = "rgba(20,14,30,.45)"; c.fillRect(0, 0, CW, CH);
+        c.save(); c.translate(CW / 2, CH / 2); c.scale(z, z); c.translate(-CW / 2, -CH / 2);
+        drawCheckout(c, t);
+        c.save(); c.beginPath(); c.rect(SCR.x, SCR.y, SCR.w, SCR.h); c.clip();
+        S.bugs.forEach((b, i) => miniBug(c, b.x, b.y, .42, b.a, (t * 12 + i) | 0));
+        const nT = Math.min(7, Math.floor(prog(t, 2.0, 5.2) * 7));
+        for (let i = 0; i < nT; i++) denyToast(c, SCR.x + SCR.w - 330, SCR.y + 80 + i * 56, Math.min(1, (t - 2 - i * .45) * 4));
+        c.restore();
+        S.cards.forEach((k, i) => {
+          if (t < k.t0 || k.hit) return;
+          const p = ease(prog(t, k.t0, k.t1));
+          card(c, k.sx + (k.tx - k.sx) * p, k.sy + (k.ty - k.sy) * p - Math.sin(p * Math.PI) * 120, .9, (1 - p) * (i % 2 ? 1 : -1) * 2, k.col);
+        });
+        drawBezel(c);
+        c.restore(); c.globalAlpha = 1;
+      }
+      // geniş planda sürüler ve dev sil üete toplanma
+      if (wide > 0) {
+        if (!S.wide) {
+          S.wide = []; const tg = silhouetteTargets(110, 800, 470);
+          for (let i = 0; i < 110; i++) { const m = WIDE_MON[i % 5]; S.wide.push({ bx: m[0], by: m[1], bw: m[2], bh: m[3], tx: tg[i][0], ty: tg[i][1], ph: rnd(i) * 9 }); }
+        }
+        const conv = ease(prog(t, 8.2, 9.5)), fade = 1 - prog(t, 9.4, 9.9);
+        c.globalAlpha = wide * fade;
+        S.wide.forEach((w, i) => {
+          const wx = w.bx + w.bw * (.5 + .45 * Math.sin(t * 1.3 + w.ph)), wy = w.by + w.bh * (.5 + .45 * Math.cos(t * 1.7 + w.ph * 1.3));
+          const x = wx + (w.tx - wx) * conv, y = wy + (w.ty - wy) * conv;
+          const ang = conv > 0 && conv < 1 ? Math.atan2(w.ty - wy, w.tx - wx) : t * 2 + w.ph;
+          miniBug(c, x, y, .26 + .1 * conv, ang, (t * 14 + i) | 0);
+        });
+        c.globalAlpha = 1;
+        if (t > 9.4) {
+          const k = ease(prog(t, 9.4, 10.0));
+          c.fillStyle = `rgba(0,0,0,${.55 * k})`; c.fillRect(0, 0, CW, CH);
+          c.globalAlpha = k; bugFront(c, 800, 500, 3.3 + .15 * Math.sin(t * 5), 1, t); c.globalAlpha = 1;
+          if (t < 9.8) { c.fillStyle = `rgba(255,30,60,${.5 * (1 - prog(t, 9.4, 9.8))})`; c.fillRect(0, 0, CW, CH); }
+        }
+      }
+      glitch(c, t > 9.45 && t < 9.9 ? (1 - Math.abs(t - 9.67) / .22) * .8 : 0);
+    }
+  },
+
+  /* Video 3: Zafer (~10 sn) */
+  zafer: {
+    dur: 10,
+    cues: [[.1, "hum"], [1.2, "shield"], [2.5, "bounces"], [4.6, "charge"], [6.2, "boom"], [6.25, "sparkle"], [7.6, "success"]],
+    draw(c, t, S) {
+      if (!S.init) {
+        S.init = 1; S.small = [];
+        for (let i = 0; i < 26; i++) S.small.push({ x: 800 + (rnd(i) - .5) * 900, y: 420 + (rnd(i + 7) - .5) * 260, t0: 2.4 + i * .08, ang: rnd(i + 2) * 6.28 });
+      }
+      c.clearRect(0, 0, CW, CH);
+      let sx = 0, sy = 0;
+      if (t > 6.2 && t < 6.8) { const a = (1 - prog(t, 6.2, 6.8)) * 22; sx = (rnd(t * 999) - .5) * a; sy = (rnd(t * 777) - .5) * a; }
+      c.save(); c.translate(sx, sy);
+      const bg = bgImage("kriz_masasi");
+      const zz = 1 + .05 * ease(prog(t, 0, 1.2));
+      c.save(); c.translate(CW / 2, CH / 2); c.scale(zz, zz); c.translate(-CW / 2, -CH / 2);
+      if (bg.complete && bg.naturalWidth) c.drawImage(bg, 0, 0, CW, CH); else { c.fillStyle = "#f4dedd"; c.fillRect(0, 0, CW, CH); }
+      // duvardaki ekran: kırmızıdan yeşile
+      const calm = ease(prog(t, 7.4, 8.8)), sc = { x: 568, y: 78, w: 504, h: 284 };
+      c.fillStyle = "#fff"; c.fillRect(sc.x, sc.y, sc.w, sc.h);
+      c.beginPath();
+      for (let i = 0; i < 30; i++) {
+        const u = i / 29, spike = Math.pow(Math.max(0, u - .55) / .45, 2) * .75, hill = Math.sin(clamp((u - .2) / .6) * Math.PI) * .25;
+        const v = .15 + .04 * Math.sin(i * 1.7 + t * 2) + spike * (1 - calm) + hill * calm * .4;
+        const X = sc.x + 16 + u * (sc.w - 32), Y = sc.y + sc.h - 16 - v * (sc.h - 40);
+        i ? c.lineTo(X, Y) : c.moveTo(X, Y);
+      }
+      c.lineWidth = 5; c.strokeStyle = calm < .5 ? "#ef4444" : "#22c55e"; c.stroke();
+      c.restore();
+      // kırmızı tehdit tonu → sabah ışığı
+      const threat = 1 - prog(t, 6.3, 7.8);
+      c.fillStyle = `rgba(60,0,15,${.5 * threat})`; c.fillRect(0, 0, CW, CH);
+      if (t > 7) {
+        const sun = ease(prog(t, 7, 9));
+        const g = c.createLinearGradient(0, 0, CW * .7, CH);
+        g.addColorStop(0, `rgba(255,214,120,${.45 * sun})`); g.addColorStop(1, "rgba(255,214,120,0)");
+        c.fillStyle = g; c.fillRect(0, 0, CW, CH);
+      }
+      // dev böcek hücumu
+      const charge = ease(prog(t, 4.6, 6.2));
+      if (t < 6.25) {
+        const s = 1.5 + charge * 2.6, y = 400 + charge * 140;
+        bugFront(c, 800 + Math.sin(t * 20) * 4 * charge, y, s, .7 + .3 * Math.sin(t * 8), t);
+      }
+      // küçük böcekler kalkana çarpıp seker
+      S.small.forEach((b, i) => {
+        if (t < b.t0 && t > 2.2) return;
+        let p = prog(t, b.t0, b.t0 + .6), x = b.x, y = b.y, s = .5 + p * 1.2, ang = b.ang + t * 3;
+        if (t < 2.2) { x += Math.sin(t * 3 + i) * 40; y += Math.cos(t * 2.4 + i) * 30; s = .5; }
+        else if (p >= 1) { const q = prog(t, b.t0 + .6, b.t0 + 1.6); x += (b.x - 800) * q * .8; y += q * q * 500; s = 1.7 - q; ang += q * 10; if (q >= 1) return; }
+        miniBug(c, x, y, s * .5, ang, (t * 14 + i) | 0);
+        if (p > .9 && p < 1) { c.fillStyle = "rgba(180,255,200,.9)"; c.beginPath(); c.arc(x, y, 26, 0, 7); c.fill(); }
+      });
+      // yeşil kalkan
+      const sh = ease(prog(t, 1.2, 2.3)), shFade = 1 - prog(t, 7.8, 9);
+      if (sh > 0 && shFade > 0) {
+        const R = 1100 * sh, cx = 800, cy = 1250;
+        c.save(); c.globalAlpha = shFade;
+        const hit = t > 6.2 ? Math.max(0, 1 - (t - 6.2) * 2) : 0;
+        const gr = c.createRadialGradient(cx, cy, R * .6, cx, cy, R);
+        gr.addColorStop(0, "rgba(34,197,94,0)"); gr.addColorStop(.85, `rgba(34,197,94,${.16 + .3 * hit})`); gr.addColorStop(1, `rgba(134,239,172,${.6 + .4 * hit})`);
+        c.fillStyle = gr; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill();
+        c.strokeStyle = `rgba(187,247,208,${.9})`; c.lineWidth = 6 + hit * 10; c.beginPath(); c.arc(cx, cy, R, Math.PI, 2 * Math.PI); c.stroke();
+        c.beginPath(); c.arc(cx, cy, R, 0, 7); c.clip();                               // altıgen desen
+        c.strokeStyle = `rgba(187,247,208,${.25 + .4 * hit})`; c.lineWidth = 2;
+        for (let gy = 0; gy < CH; gy += 52) for (let gx = (gy / 52 % 2) * 45; gx < CW; gx += 90) {
+          c.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; c.lineTo(gx + Math.cos(a) * 30, gy + Math.sin(a) * 30); } c.closePath(); c.stroke();
+        }
+        c.restore();
+        c.globalAlpha = shFade * sh; c.font = "700 46px 'Segoe UI', Arial, sans-serif"; c.fillStyle = "#dcfce7";
+        [["✓", 300, 640], ["🔒", 560, 560], ["✓", 1040, 560], ["🔒", 1300, 640], ["✓", 800, 520]].forEach(([s, x, y], i) => c.fillText(s, x + Math.sin(t * 2 + i) * 8, y + Math.cos(t * 2 + i) * 8));
+        c.globalAlpha = 1;
+      }
+      // çarpışma: şok dalgası + piksel konfeti
+      if (t > 6.2) {
+        const k = prog(t, 6.2, 7.0);
+        c.strokeStyle = `rgba(255,255,255,${1 - k})`; c.lineWidth = 14 * (1 - k); c.beginPath(); c.arc(800, 560, 60 + k * 900, 0, 7); c.stroke();
+        if (t < 6.4) { c.fillStyle = `rgba(230,255,240,${.85 * (1 - prog(t, 6.2, 6.4))})`; c.fillRect(-50, -50, CW + 100, CH + 100); }
+        const q = prog(t, 6.2, 8.4);
+        for (let i = 0; i < 160; i++) {
+          const a = rnd(i) * Math.PI * 2, v = 300 + rnd(i + 1) * 700, x = 800 + Math.cos(a) * v * q, y = 560 + Math.sin(a) * v * q * .7 + 600 * q * q;
+          const cols = ["#111216", "#ff2a3d", "#22c55e", "#facc15", "#60a5fa", "#111216"];
+          c.globalAlpha = 1 - q; c.fillStyle = cols[i % cols.length];
+          c.save(); c.translate(x, y); c.rotate(q * 12 + i); c.fillRect(-7, -7, 14, 14); c.restore();
+        }
+        c.globalAlpha = 1;
+      }
+      c.restore();
+    }
+  }
+});
+
+/* yeni ses efektleri */
+function buzz(f, d, v, t = 0) {
+  const c = AU.ctx, s = now() + t, o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), fl = c.createBiquadFilter();
+  o.type = "sawtooth"; o.frequency.value = f; l.frequency.value = 23; lg.gain.value = v * .5;
+  fl.type = "lowpass"; fl.frequency.value = 1400;
+  g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .4); g.gain.setValueAtTime(v, s + d - .5); g.gain.linearRampToValueAtTime(0, s + d);
+  l.connect(lg); lg.connect(g.gain); o.connect(fl); fl.connect(g); g.connect(AU.sfx);
+  o.start(s); l.start(s); o.stop(s + d + .1); l.stop(s + d + .1);
+}
+Object.assign(SFX, {
+  cards()    { for (let i = 0; i < 12; i++) noise(.12, .1, i * .22, "bandpass", 2500 + Math.random() * 2000); },
+  denies()   { for (let i = 0; i < 7; i++) { tone(220, .12, "square", .08, i * .45); tone(165, .16, "square", .08, i * .45 + .1); } },
+  swarm()    { [130, 137, 151, 166].forEach((f, i) => buzz(f, 3.6, .05, i * .1)); },
+  converge() { tone(120, 1.3, "sawtooth", .1, 0, AU.sfx, 600); noise(1.3, .14, 0, "bandpass", 200, AU.sfx, 3000); },
+  shield()   { [392, 523, 659, 784].forEach((f, i) => tone(f, .9, "sine", .12, i * .07)); noise(.8, .08, 0, "highpass", 3000, AU.sfx, 9000); },
+  bounces()  { for (let i = 0; i < 12; i++) tone(1200 + Math.random() * 800, .08, "triangle", .1, i * .16); },
+  charge()   { tone(60, 1.6, "sawtooth", .18, 0, AU.sfx, 140); buzz(110, 1.6, .06); },
+});
+
+Object.assign(SFX, {
+  beep()    { tone(1320, .08, "square", .08); tone(1760, .1, "square", .07, .1); },
+  denied()  { tone(140, .35, "sawtooth", .16); tone(110, .4, "square", .1, .05); },
+  granted() { [784, 988, 1319].forEach((f, i) => tone(f, .35, "triangle", .18, i * .09)); noise(.9, .1, .35, "lowpass", 900, AU.sfx, 200); },
+});
+/* --- Sprint panosu (yılın projeleri) --- */
+const PROJ = ["SAP Upgradeleri", "Pentilook versiyon 2", "Click and Collect Sipariş İadesi", "Masterpass versiyon 2",
+  "Mağaza siparişlerinin Ecom kanalında gösterilmesi", "Çoklu Alım Kampanya Gösterimleri", "Koleksiyon Sayfaları",
+  "???", "Penetration test Güvenlik Maddeleri", "PDP Entity Alanları"];
+const BOARD = { x: 150, y: 70, w: 1300, h: 760 };
+const COLX = [185, 605, 1025], COLW = 390, CARD_H = 52, CARD_GAP = 8, CARD_Y0 = 188;
+function kanbanCard(c, x, y, label, done, glow) {
+  c.save();
+  if (glow) { c.shadowColor = "rgba(34,197,94,.7)"; c.shadowBlur = 24 * glow; }
+  const hidden = label === "???";
+  c.fillStyle = done ? "#ecfdf5" : (hidden ? "#fef3c7" : "#ffffff"); c.strokeStyle = done ? "#22c55e" : "#2d3142"; c.lineWidth = 3;
+  rr(c, x, y, COLW, CARD_H, 10); c.fill(); c.stroke(); c.restore();
+  c.fillStyle = done ? "#22c55e" : "#94a3b8"; rr(c, x, y, 8, CARD_H, 4); c.fill();
+  const maxW = COLW - (done ? 70 : 34), txt = hidden ? "🙈  ???" : label;
+  c.fillStyle = hidden ? "#b45309" : "#1f2937";
+  c.font = "600 20px 'Segoe UI', Arial, sans-serif";
+  if (c.measureText(txt).width <= maxW) c.fillText(txt, x + 20, y + CARD_H / 2 + 7);
+  else {
+    c.font = "600 17px 'Segoe UI', Arial, sans-serif";
+    const w = txt.split(" "); let cut = 1;
+    for (let k = 1; k < w.length; k++) if (c.measureText(w.slice(0, k).join(" ")).width <= maxW) cut = k;
+    c.fillText(w.slice(0, cut).join(" "), x + 20, y + CARD_H / 2 - 4);
+    c.fillText(w.slice(cut).join(" "), x + 20, y + CARD_H / 2 + 16);
+  }
+  if (done) { c.fillStyle = "#22c55e"; c.beginPath(); c.arc(x + COLW - 28, y + CARD_H / 2, 15, 0, 7); c.fill();
+    c.strokeStyle = "#fff"; c.lineWidth = 4; c.beginPath(); c.moveTo(x + COLW - 35, y + CARD_H / 2); c.lineTo(x + COLW - 29, y + CARD_H / 2 + 6); c.lineTo(x + COLW - 20, y + CARD_H / 2 - 6); c.stroke(); }
+}
+CUTS.sprint_panosu = {
+  dur: 9.2,
+  cues: [[.1, "zoom"], ...PROJ.map((_, i) => [1.0 + i * .5 + .45, "pop"]), [6.4, "success"], [6.5, "sparkle"]],
+  draw(c, t) {
+    c.clearRect(0, 0, CW, CH);
+    const bg = bgImage("kriz_masasi_ok");
+    if (bg.complete && bg.naturalWidth) c.drawImage(bg, 0, 0, CW, CH);
+    c.fillStyle = "rgba(20,20,30,.35)"; c.fillRect(0, 0, CW, CH);
+    const z = .9 + .1 * ease(prog(t, 0, .9));
+    c.save(); c.translate(CW / 2, CH / 2); c.scale(z, z); c.translate(-CW / 2, -CH / 2);
+    c.fillStyle = "#f8fafc"; c.strokeStyle = "#2d3142"; c.lineWidth = 5; rr(c, BOARD.x, BOARD.y, BOARD.w, BOARD.h, 18); c.fill(); c.stroke();
+    c.fillStyle = "#2d3142"; c.font = "800 34px 'Segoe UI', Arial, sans-serif"; c.fillText("Penti 2026 · Proje Panosu", BOARD.x + 36, BOARD.y + 52);
+    const doneN = PROJ.filter((_, i) => t >= 1.0 + i * .5 + .45).length;
+    c.fillStyle = doneN === PROJ.length ? "#16a34a" : "#64748b"; c.font = "800 30px 'Segoe UI', Arial, sans-serif";
+    c.textAlign = "right"; c.fillText(`Bitti: ${doneN}/${PROJ.length}`, BOARD.x + BOARD.w - 36, BOARD.y + 52); c.textAlign = "left";
+    ["Yapılacak", "Devam ediyor", "Bitti ✅"].forEach((h, i) => {
+      c.fillStyle = ["#e2e8f0", "#fef3c7", "#dcfce7"][i]; rr(c, COLX[i], 125, COLW, 48, 10); c.fill();
+      c.fillStyle = "#334155"; c.font = "800 22px 'Segoe UI', Arial, sans-serif"; c.fillText(h, COLX[i] + 18, 157);
+    });
+    const slotY = k => CARD_Y0 + k * (CARD_H + CARD_GAP);
+    let todoK = 0;
+    PROJ.forEach((p, i) => {
+      const t0 = 1.0 + i * .5, a = prog(t, t0, t0 + .2), b = prog(t, t0 + .2, t0 + .45);
+      let x, y, done = false, glow = 0;
+      if (t < t0) { x = COLX[0]; y = slotY(todoK++); }
+      else if (b < 1) {
+        const sx = COLX[0], sy = slotY(i), mx = COLX[1], my = slotY(i), ex = COLX[2], ey = slotY(i);
+        if (a < 1) { const e = ease(a); x = sx + (mx - sx) * e; y = sy + (my - sy) * e - Math.sin(e * Math.PI) * 30; }
+        else { const e = ease(b); x = mx + (ex - mx) * e; y = my + (ey - my) * e - Math.sin(e * Math.PI) * 30; }
+      } else { x = COLX[2]; y = slotY(i); done = true; glow = Math.max(0, 1 - (t - t0 - .45) * 2); }
+      kanbanCard(c, x, y, p, done, glow);
+    });
+    c.restore();
+    if (t > 6.4) {
+      const k = ease(prog(t, 6.4, 6.9));
+      const BX = 590, BY = 470;
+      c.fillStyle = `rgba(22,101,52,${.94 * k})`; rr(c, BX - 330, BY - 64, 660, 128, 24); c.fill();
+      c.globalAlpha = k; c.fillStyle = "#fff"; c.font = "800 50px 'Segoe UI', Arial, sans-serif"; c.textAlign = "center";
+      c.fillText("10 proje canlıda 🚀", BX, BY + 17); c.textAlign = "left"; c.globalAlpha = 1;
+      const q = prog(t, 6.4, 8.8);
+      for (let i = 0; i < 120; i++) {
+        const ang = rnd(i) * Math.PI * 2, v = 250 + rnd(i + 1) * 650;
+        c.globalAlpha = 1 - q; c.fillStyle = ["#22c55e", "#facc15", "#60a5fa", "#f472b6", "#a78bfa"][i % 5];
+        c.save(); c.translate(590 + Math.cos(ang) * v * q, 470 + Math.sin(ang) * v * q * .6 + 500 * q * q); c.rotate(q * 10 + i); c.fillRect(-7, -5, 14, 10); c.restore();
+      }
+      c.globalAlpha = 1;
+    }
+  }
+};
+Object.assign(SFX, { pop() { tone(660 + Math.random() * 120, .07, "triangle", .14); tone(990, .1, "triangle", .12, .06); } });
+
+const CUT = { raf: 0, tok: 0 };
+function stopCut() { cancelAnimationFrame(CUT.raf); CUT.raf = 0; CUT.tok++; }
+function cutscene(st) {
+  const def = CUTS[st.id]; if (!def) return;
+  const layer = $("cut"); layer.classList.add("on");
+  const c = layer.querySelector("canvas").getContext("2d");
+  const tok = ++CUT.tok, t0 = performance.now(), fired = new Set(), S = {};
+  duck(true);
+  const frame = now => {
+    if (tok !== CUT.tok) return;
+    const t = (now - t0) / 1000;
+    def.cues.forEach(([ct, name], i) => { if (t >= ct && !fired.has(i)) { fired.add(i); playSfx(name); } });
+    def.draw(c, Math.min(t, def.dur), S);
+    if (t < def.dur + .4) CUT.raf = requestAnimationFrame(frame);
+    else { duck(false); advance(); }
+  };
+  CUT.raf = requestAnimationFrame(frame);
+}
+
+/* ===== CANLI OYLAMA (Supabase) ===== */
+const ONLINE = (() => {
+  const SB_URL = "https://eutmpncaklsjkcerpkqa.supabase.co", SB_KEY = "sb_publishable_dnNFID3uB5BgdgLNFFx7CA_jf2JEvoL";
+  let pin = null;
+  try { pin = new URLSearchParams(location.search).get("pin"); } catch (e) {}
+  const on = !!pin && /^https?:|^file:/.test(location.protocol);
+  let aud = "";
+  try { const u = new URL("oy.html", location.href); u.search = ""; u.hash = ""; aud = u.href; } catch (e) {}
+  async function rpc(name, args = {}) {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(args) });
+    if (!r.ok) throw new Error(name + " " + r.status);
+    return r.json();
+  }
+  const sunum = (islem, soru = null) => rpc("sunum", { p_pin: pin, p_islem: islem, p_soru: soru });
+  return { on, pin, aud, rpc, sunum, live: null };
+})();
+
+function setLive(ok) {
+  if (!ONLINE.on || ONLINE.live === ok) return;
+  ONLINE.live = ok;
+  $("live").textContent = ok ? "🟢 Canlı oylama" : "🔴 Oylama bağlantısı yok · tuşlarla devam";
+  $("live").className = ok ? "on" : "off";
+}
+
+/* --- QR (katılım) --- */
+let QRLIB = null;
+function loadQR() { return Promise.resolve(window.qrcode || null); }
+let JOIN_POLL = 0;
+async function joinPanel(host) {
+  host.innerHTML = `<div class="jp"><div class="jp-qr" id="jpqr">QR</div><div class="jp-t">📱 Telefonunla katıl</div>
+    <div class="jp-u">${ONLINE.aud.replace(/^https?:\/\//, "")}</div><div class="jp-n">Katılan: <b id="jpn">0</b></div></div>`;
+  const q = await loadQR(), box = $("jpqr");
+  if (q && box) { const g = q(0, "M"); g.addData(ONLINE.aud); g.make(); box.innerHTML = g.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
+  clearInterval(JOIN_POLL);
+  const upd = async () => {
+    if (!$("jpn")) return clearInterval(JOIN_POLL);
+    try { $("jpn").textContent = await ONLINE.rpc("katilimci_sayisi"); setLive(true); } catch (e) { setLive(false); }
+  };
+  upd(); JOIN_POLL = setInterval(upd, 2000);
+  ONLINE.sunum("bekle").then(() => setLive(true)).catch(() => setLive(false));
+}
+
+/* --- oylama --- */
+const VOTE = { active: false, tok: 0, end: 0, timer: 0, poll: 0, st: null, total: 0 };
+function voteUI(sec, n, prep) {
+  const el = $("vote"); el.style.display = "flex";
+  el.innerHTML = prep ? `<span class="vt-t">📲 Telefonlara bakın… ${sec}</span>` : `<span class="vt-t">⏱ ${sec}</span><span class="vt-n">📱 ${n} oy</span>`;
+  el.classList.toggle("last", !prep && sec <= 5);
+}
+function showVoteCounts(st, oylar) {
+  const keys = st.options.map(o => o.key), tot = keys.reduce((a, k) => a + (oylar[k] || 0), 0);
+  VOTE.total = tot;
+  if (st.type === "choice") { const v = {}; keys.forEach(k => v[k] = oylar[k] || 0); setVotes(v); }
+  else {
+    $("puzzle").querySelectorAll(".o").forEach(el => {
+      const n = oylar[el.dataset.k] || 0, p = tot ? Math.round(n / tot * 100) : 0;
+      let vc = el.querySelector(".vc"); if (!vc) { vc = document.createElement("span"); vc.className = "vc"; el.appendChild(vc); }
+      vc.textContent = `${n} · %${p}`;
+      el.style.backgroundImage = `linear-gradient(90deg, rgba(96,165,250,.28) ${p}%, transparent ${p}%)`;
+    });
+  }
+}
+async function pollVotes(st, tok) {
+  try {
+    const r = await ONLINE.rpc("oy_sayilari", { p_soru: st.id });
+    if (tok !== VOTE.tok) return r;
+    showVoteCounts(st, r.oylar || {}); setLive(true); return r;
+  } catch (e) { setLive(false); return null; }
+}
+async function voteStart(st) {
+  if (!ONLINE.on || !st.id) return;
+  const tok = ++VOTE.tok;
+  Object.assign(VOTE, { active: true, st, total: 0 });
+  voteUI(3, 0, true);
+  try { await ONLINE.sunum("ac", st.id); setLive(true); }
+  catch (e) { setLive(false); voteStop(false); toast("Oylama açılamadı · tuşlarla devam"); return; }
+  if (tok !== VOTE.tok) return;
+  VOTE.start = performance.now() + 3000; VOTE.end = VOTE.start + 15000;
+  playSfx("beep");
+  VOTE.poll = setInterval(() => pollVotes(st, tok), 1000);
+  VOTE.timer = setInterval(() => {
+    if (tok !== VOTE.tok) return;
+    const now = performance.now();
+    if (now < VOTE.start) return voteUI(Math.ceil((VOTE.start - now) / 1000), 0, true);
+    const left = Math.max(0, Math.ceil((VOTE.end - now) / 1000));
+    voteUI(left, VOTE.total);
+    if (left <= 0) voteFinish();
+  }, 200);
+}
+function voteStop(closeServer) {
+  VOTE.tok++; clearInterval(VOTE.timer); clearInterval(VOTE.poll);
+  const wasActive = VOTE.active; VOTE.active = false;
+  $("vote").style.display = "none";
+  if (closeServer && wasActive && ONLINE.on) ONLINE.sunum("kapat").catch(() => {});
+}
+async function voteFinish() {
+  if (!VOTE.active) return;
+  const st = VOTE.st, at = state;
+  voteStop(false);
+  try { await ONLINE.sunum("kapat"); } catch (e) {}
+  const r = await pollVotes(st, VOTE.tok);
+  if (state !== at) return;
+  const oylar = (r && r.oylar) || {};
+  playSfx("pick");
+  if (st.type === "puzzle") { setTimeout(() => { if (state === at) puzzlePick(st, st.answer); }, 1400); return; }
+  const tot = st.options.reduce((a, o) => a + (oylar[o.key] || 0), 0);
+  if (!tot) { toast("Oy gelmedi · A ya da B ile seçin"); return; }
+  const max = Math.max(...st.options.map(o => oylar[o.key] || 0));
+  const top = st.options.filter(o => (oylar[o.key] || 0) === max);
+  const win = top.find(o => o.correct) || top[0];
+  toast(`Seyirci kararı: ${win.key} (%${Math.round(max / tot * 100)})`);
+  setTimeout(() => { if (state === at) pick(win.key); }, 1400);
+}
+
+/* --- puan tablosu (kürsü) --- */
+async function leaderboard(st) {
+  if (!ONLINE.on) { const at = state; setTimeout(() => { if (state === at) advance(); }, 0); return; }
+  center(`<div class="dim"></div><div class="lb" id="lb"><div class="lb-h">🏆 Puan Tablosu</div><div class="m">Hesaplanıyor…</div></div>`);
+  let list = [];
+  try { await ONLINE.sunum("bitir"); list = await ONLINE.rpc("puan_tablosu", { p_limit: 10 }); setLive(true); }
+  catch (e) { setLive(false); $("lb").innerHTML = `<div class="lb-h">🏆 Puan Tablosu</div><div class="m">Puanlar alınamadı. İnternet bağlantısını kontrol edin.</div>`; return; }
+  const e = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const pod = [1, 0, 2].map(i => list[i] ? `<div class="pd p${i + 1}" style="animation-delay:${[1.2, 2.4, 0][i]}s">
+      <div class="pd-n">${e(list[i].ad)}</div><div class="pd-s">${list[i].puan} puan</div><div class="pd-b">${["🥇", "🥈", "🥉"][i]}</div></div>` : `<div class="pd empty"></div>`).join("");
+  const rest = list.slice(3).map((r, i) => `<div class="lr"><span>${i + 4}.</span><span>${e(r.ad)}</span><b>${r.puan}</b></div>`).join("");
+  $("lb").innerHTML = `<div class="lb-h">🏆 Puan Tablosu</div>${list.length ? `<div class="pods">${pod}</div><div class="lrs">${rest}</div>` : `<div class="m">Henüz katılım yok.</div>`}`;
+  playSfx("success");
+}
+
+/* yeni tur: Shift+T iki kez */
+let NT = 0;
+function newRound() {
+  if (!ONLINE.on) return toast("Canlı oylama kapalı");
+  if (performance.now() - NT > 2500) { NT = performance.now(); return toast("Puanları sıfırlamak için Shift+T'ye tekrar basın"); }
+  NT = 0;
+  ONLINE.sunum("yeni_tur").then(r => toast(r.ok ? "Yeni tur başladı · puanlar sıfırlandı" : "PIN hatalı")).catch(() => toast("Bağlantı yok"));
+}
+
+let DATA, state, history = [], typing = null;
+
+const BG_FALLBACK = {
+  ofis_aksam:  "linear-gradient(160deg,#1b2445,#0b0f22 60%,#05060d)",
+  test_masasi: "linear-gradient(160deg,#0f3b3f,#081c22 60%,#04090c)",
+  log_odasi:   "linear-gradient(160deg,#0b2a12,#04140a 60%,#010603)",
+  fe_masasi:   "linear-gradient(160deg,#25205a,#120f30 60%,#07061a)",
+  kriz_masasi: "linear-gradient(160deg,#4a1218,#22070b 60%,#0d0204)",
+  kriz_masasi_ok: "linear-gradient(160deg,#f4dedd,#e8cfcf)",
+  ofis_giris: "linear-gradient(160deg,#f6f1ea,#ece3d6)",
+  sabah:       "linear-gradient(170deg,#ffb36b,#e86f5a 45%,#4c2a5e)"
+};
+const EMOJI = { normal:"🙂", saskin:"😮", kararli:"😤", mutlu:"😄" };
+const $ = id => document.getElementById(id);
+const imgCache = {};
+function probe(src, cb) {
+  if (!src) return cb(false);
+  if (src in imgCache) return cb(imgCache[src]);
+  const i = new Image();
+  i.onload = () => cb(imgCache[src] = true);
+  i.onerror = () => cb(imgCache[src] = false);
+  i.src = src;
+}
+const initials = n => n.replace(/abi$/i,"").trim().split(/\s+/).map(w => w[0]).join("").slice(0,2).toLocaleUpperCase("tr");
+
+async function load() {
+  try {
+    const r = await fetch("senaryo.json", { cache:"no-store" });
+    if (r.ok) DATA = await r.json();
+  } catch (e) {}
+  if (!DATA) DATA = EMBEDDED;
+  restart();
+}
+
+function entry(sceneId) { return { scene:sceneId, step:0, sub:initSub(DATA.scenes[sceneId].steps[0]) }; }
+function initSub(st) { return st && st.type === "chat" ? 1 : 0; }
+function restart() { history = []; go(entry(DATA.meta.start || Object.keys(DATA.scenes)[0]), false); }
+
+function go(next, push = true) {
+  if (push && state) history.push(state);
+  state = next;
+  render();
+}
+
+function advance() {
+  if ($("help").classList.contains("on")) return $("help").classList.remove("on");
+  if (typing) return finishTyping();
+  if (VOTE.active) return voteFinish();
+  const scene = DATA.scenes[state.scene], st = scene.steps[state.step];
+  if (st.type === "chat" && state.sub < st.messages.length) return go({ ...state, sub:state.sub + 1 });
+  if (st.type === "list" && state.sub < st.items.length) return go({ ...state, sub:state.sub + 1 });
+  if (st.type === "choice") return toast("Seçim için A ya da B'ye basın");
+  if (st.type === "puzzle" && !(PZ.id === st.id && PZ.solved)) return toast("Şifreyi seçin: A, B, C ya da D");
+  if (st.type === "credits" && !CR.done) return finishCredits();
+  if (st.type === "rewind") return go(entry(st.next));
+  if (state.step + 1 < scene.steps.length) return go({ scene:state.scene, step:state.step + 1, sub:initSub(scene.steps[state.step + 1]) });
+  if (scene.next) return go(entry(scene.next));
+}
+
+function back() { if (history.length) { state = history.pop(); render(); } }
+
+function pick(key) {
+  const st = DATA.scenes[state.scene].steps[state.step];
+  if (VOTE.active) voteStop(true);
+  if (st.type === "puzzle") return puzzlePick(st, key);
+  if (st.type !== "choice") return;
+  const o = st.options.find(o => o.key === key);
+  if (!o) return;
+  document.querySelectorAll(".opt").forEach(el => el.classList.toggle(o.correct ? "correct" : "picked", el.dataset.k === key));
+  playSfx(o.correct ? "success" : "pick");
+  setTimeout(() => go(entry(o.next)), o.correct ? 1500 : 450);
+}
+
+/* Supabase vb. bağlandığında çağrılacak: setVotes({A:12, B:30}) */
+window.setVotes = function (v) {
+  const tot = (v.A || 0) + (v.B || 0) || 1;
+  $("choice").classList.add("votes");
+  for (const k of ["A","B"]) {
+    const el = document.querySelector(`.opt.${k}`); if (!el) continue;
+    const p = Math.round((v[k] || 0) / tot * 100);
+    el.querySelector(".bar i").style.width = p + "%";
+    el.querySelector(".pct").textContent = `${v[k] || 0} oy · %${p}`;
+  }
+};
+
+function hideAll() {
+  for (const id of ["center","media","chat","choice","rewind","cut","puzzle","credits"]) $(id).classList.remove("on");
+  if (CUT.raf || CUT.tok) { stopCut(); duck(false); }
+  $("portrait").className = ""; $("dialog").className = "";
+  $("stage").classList.remove("evil");
+  if (VOTE.active) voteStop(true);
+  clearInterval(JOIN_POLL); $("center").classList.remove("online");
+  const v = $("media").querySelector("video"); if (v) { v.pause(); duck(false); }
+}
+
+let bgToken = 0;
+function setBg(key) {
+  const fb = BG_FALLBACK[key] || "linear-gradient(160deg,#222,#000)";
+  const el = $("bg"), tok = ++bgToken;
+  el.style.backgroundImage = fb;
+  $("bgLabel").textContent = key;
+  probe(DATA.backgrounds[key], ok => {
+    if (ok && tok === bgToken) { el.style.backgroundImage = `url("${DATA.backgrounds[key]}")`; $("bgLabel").textContent = ""; }
+  });
+}
+
+function render() {
+  hideAll();
+  const scene = DATA.scenes[state.scene], st = scene.steps[state.step];
+  setBg(scene.background);
+  $("hud").textContent = `${state.scene} · ${state.step + 1}/${scene.steps.length}`;
+  ({ title, narration, dialog, image, video, cutscene, puzzle, credits, leaderboard, chat, choice, rewind, list, wrapped, end })[st.type]?.(st);
+  setMusic(scene.music);
+  autoSfx(st);
+}
+
+function center(html) { $("center").innerHTML = html; $("center").classList.add("on"); }
+function title(st) {
+  center(`<div class="dim"></div><div class="ttl" style="position:relative"><div class="title">${st.title}</div><div class="sub">${st.subtitle || ""}</div><div class="hint">Başlamak için boşluğa basın · 🔊 sesi açın</div></div>${ONLINE.on ? '<div id="jp"></div>' : ""}`);
+  $("center").classList.toggle("online", ONLINE.on);
+  if (ONLINE.on) joinPanel($("jp"));
+}
+function narration(st) { center(`<div class="narr">${st.text}</div>`); }
+function end(st) { center(`<div class="dim"></div><div class="end" style="position:relative">${st.text}</div>`); }
+function wrapped() { center(`<div class="dim"></div><div style="position:relative"><div class="title" style="font-size:5cqw">🎧 Wrapped 2026</div><div class="sub">Wrapped ekranı buraya bağlanacak</div></div>`); }
+function list(st) {
+  const items = st.items.slice(0, state.sub).map(i => `<li>${i}</li>`).join("");
+  center(`<div class="dim"></div><div style="position:relative"><div class="list-title">${st.title}</div><ul>${items}</ul></div>`);
+}
+
+function dialog(st) {
+  const c = DATA.characters[st.character], evil = st.character === "karabocek";
+  const p = $("portrait"), ph = p.querySelector(".ph"), img = p.querySelector("img");
+  p.className = "on" + (evil ? " evil" : "");
+  $("stage").classList.toggle("evil", evil);
+  ph.style.background = `linear-gradient(160deg, ${c.color}, ${shade(c.color)})`;
+  ph.style.color = evil ? "#ff4d5e" : "#0b0d12";
+  ph.querySelector(".ini").textContent = evil ? "🪲" : initials(c.name);
+  ph.querySelector(".emo").textContent = evil ? "" : (EMOJI[st.expression] || "");
+  ph.querySelector(".tag").textContent = `${c.name} · ${st.expression}`;
+  const src = c.expressions[st.expression];
+  img.removeAttribute("src");
+  probe(src, ok => { if (ok) { img.src = src; p.classList.add("has-img"); } });
+
+  const d = $("dialog");
+  d.className = "on" + (evil ? " evil" : "");
+  const n = d.querySelector(".name");
+  n.textContent = c.name; n.style.background = evil ? "#ff4d5e" : c.color;
+  typeText(d.querySelector(".text"), st.text);
+}
+
+function shade(hex) {
+  const n = parseInt(hex.slice(1), 16), f = .55;
+  const r = (n >> 16) * f | 0, g = (n >> 8 & 255) * f | 0, b = (n & 255) * f | 0;
+  return `rgb(${r},${g},${b})`;
+}
+
+function typeText(el, text) {
+  finishTyping(); el.textContent = "";
+  const chars = Array.from(text); let i = 0;
+  const caret = document.createElement("span"); caret.className = "caret"; caret.textContent = "▍";
+  typing = { el, text, timer: setInterval(() => {
+    el.textContent = chars.slice(0, ++i).join(""); el.appendChild(caret);
+    if (i % 2 === 0 && chars[i - 1] !== " ") playSfx(el.closest(".evil") ? "evil" : "type");
+    if (i >= chars.length) finishTyping();
+  }, 28) };
+}
+function finishTyping() {
+  if (!typing) return;
+  clearInterval(typing.timer); typing.el.textContent = typing.text; typing = null;
+}
+
+function image(st) {
+  const m = $("media"); m.classList.add("on");
+  m.innerHTML = `<div class="cap">${st.caption || ""}</div>`;
+  probe(st.src, ok => {
+    const node = ok ? Object.assign(new Image(), { src:st.src }) : fakeGraph(st.src || "");
+    m.insertBefore(node, m.firstChild);
+  });
+}
+
+function fakeGraph(src) {
+  const mode = /tavan/.test(src) ? "tavan" : /normal/.test(src) ? "normal" : "spike";
+  const N = 60, pts = [];
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1), noise = Math.sin(i * 1.7) * 3 + Math.cos(i * 0.9) * 2;
+    let y = 12 + noise;
+    if (mode === "spike") y += t > .7 ? Math.pow((t - .7) / .3, 2) * 140 : 0;
+    if (mode === "tavan") y += t > .3 ? Math.min(1, (t - .3) / .15) * 175 : 0;
+    if (mode === "normal") y += t > .2 && t < .75 ? Math.sin((t - .2) / .55 * Math.PI) * 140 : 0;
+    pts.push(`${40 + t * 640},${230 - Math.max(4, y)}`);
+  }
+  const col = mode === "normal" ? "#4ade80" : "#ff4d5e";
+  const div = document.createElement("div");
+  div.innerHTML = `<svg viewBox="0 0 700 260" width="900" style="background:#0f1420">
+    <text x="40" y="28" fill="#9aa3b8" font-size="14" font-family="sans-serif">Başarısız ödeme denemeleri / dk</text>
+    ${[60,110,160,210].map(y => `<line x1="40" x2="680" y1="${y}" y2="${y}" stroke="#ffffff14"/>`).join("")}
+    <polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>
+    <polygon points="40,230 ${pts.join(" ")} 680,230" fill="${col}22"/>
+  </svg>`;
+  return div.firstElementChild;
+}
+
+function video(st) {
+  const m = $("media"); m.classList.add("on");
+  const name = (st.src || "").split("/").pop();
+  const v = document.createElement("video");
+  v.src = st.src; v.playsInline = true; v.autoplay = true;
+  v.onplay = () => duck(true);
+  v.onended = () => { duck(false); advance(); };
+  v.onerror = () => { duck(false); m.innerHTML = `<div class="vph"><b>🎬🪲</b>Ara sahne videosu<br><code>${name}</code><span style="font-size:1.4cqw">Video eklenince burada oynayacak · devam için boşluk</span></div>`; };
+  m.innerHTML = ""; m.appendChild(v);
+  v.play().catch(() => {});
+}
+
+function chat(st) {
+  const c = $("chat"); c.classList.add("on");
+  const msgs = st.messages.slice(0, state.sub).map((m, i, a) => {
+    const ch = DATA.characters[m.from];
+    return `<div class="msg ${i === a.length - 1 ? "new" : ""}"><div class="av" style="background:${ch.color}">${initials(ch.name)}</div>
+      <div class="bub"><div class="who" style="color:${ch.color}">${ch.name}</div><div class="t">${m.text}</div></div></div>`;
+  }).join("");
+  c.innerHTML = `<div class="phone"><header>${st.title || "Grup"}</header><div class="msgs">${msgs}</div></div>`;
+}
+
+function choice(st) {
+  const c = $("choice"); c.className = "layer on";
+  c.innerHTML = `<div class="badge">🗳️ Seyirci kararı</div><div class="q">${st.question}</div><div class="opts">${
+    st.options.map(o => `<div class="opt ${o.key}" data-k="${o.key}"><div class="k">${o.key}</div><div class="l">${o.label}</div><div class="bar"><i></i></div><div class="pct"></div></div>`).join("")
+  }</div>`;
+  c.querySelectorAll(".opt").forEach(el => el.addEventListener("click", e => { e.stopPropagation(); pick(el.dataset.k); }));
+  voteStart(st);
+}
+
+
+const PZ = { id: null, wrong: new Set(), solved: false };
+function puzzle(st) {
+  if (PZ.id !== st.id) { PZ.id = st.id; PZ.wrong = new Set(); PZ.solved = false; }
+  const L = $("puzzle"); L.classList.add("on");
+  L.innerHTML = `<div class="pz ${PZ.solved ? "ok" : ""}"><div class="hd"><span class="led"></span>${st.title}</div>
+    <div class="msg">${st.prompt}</div><div class="clue">${st.clue}</div>
+    <div class="grid">${st.options.map(o => `<div class="o ${PZ.wrong.has(o.key) ? "bad" : ""} ${PZ.solved && o.key === st.answer ? "good" : ""}" data-k="${o.key}"><span class="k">${o.key}</span>${o.label}</div>`).join("")}</div>
+    <div class="st">${PZ.solved ? `<span style="color:#4ade80">${st.success || "✅ Erişim onaylandı"}</span>` : ""}</div></div>`;
+  L.querySelectorAll(".o").forEach(el => el.addEventListener("click", e => { e.stopPropagation(); pick(el.dataset.k); }));
+  if (!PZ.solved) { playSfx("beep"); voteStart(st); }
+}
+function puzzlePick(st, key) {
+  if (PZ.solved || PZ.wrong.has(key) || !st.options.some(o => o.key === key)) return;
+  const box = $("puzzle").querySelector(".pz"), el = box.querySelector(`.o[data-k="${key}"]`), stx = box.querySelector(".st");
+  if (key === st.answer) {
+    PZ.solved = true; box.classList.add("ok"); el.classList.add("good");
+    stx.innerHTML = `<span style="color:#4ade80">${st.success || "✅ Erişim onaylandı"}</span>`;
+    playSfx("granted");
+    const tok = state; setTimeout(() => { if (state === tok) advance(); }, 1800);
+  } else {
+    PZ.wrong.add(key); el.classList.add("bad");
+    stx.innerHTML = `<span style="color:#f87171">${st.fail || "❌ Hatalı şifre, tekrar deneyin"}</span>`;
+    box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+    playSfx("denied");
+  }
+}
+
+
+const CR = { done: false, end: 0 };
+function credits(st) {
+  const L = $("credits"); L.classList.add("on"); CR.done = false;
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  let h = `<div class="cr-h1">${esc(st.title)}</div><div class="cr-sub">${esc(st.subtitle || "")}</div>`;
+  st.sections.forEach(sec => {
+    h += `<div class="cr-sec">${esc(sec.title)}</div>`;
+    (sec.rows || []).forEach(r => {
+      const ch = r.char && DATA.characters[r.char], img = ch && (ch.expressions.mutlu || ch.expressions.normal);
+      h += `<div class="cr-row">${img ? `<img src="${img}" alt="">` : ""}<div class="cr-txt"><div class="cr-name">${esc(r.name)}</div>${r.role ? `<div class="cr-role">${esc(r.role)}</div>` : ""}</div></div>`;
+    });
+    (sec.stats || []).forEach(s => { h += `<div class="cr-t"><span class="l">${esc(s.label)}</span><span class="d">·····</span><span class="v">${esc(s.value)}</span></div>`; });
+  });
+  h += `<div class="cr-end">${esc(st.end || "")}<small>${esc(st.endSub || "")}</small></div>`;
+  L.innerHTML = `<div class="roll">${h}</div>`;
+  const roll = L.querySelector(".roll");
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const H = roll.offsetHeight, V = L.offsetHeight, endEl = roll.querySelector(".cr-end");
+    CR.end = -(endEl.offsetTop + endEl.offsetHeight / 2 + V / 2);
+    roll.style.transition = `transform ${st.duration || 40}s linear`;
+    roll.style.transform = `translateY(${CR.end}px)`;
+    roll.addEventListener("transitionend", () => { CR.done = true; }, { once: true });
+  }));
+}
+function finishCredits() {
+  const roll = $("credits").querySelector(".roll"); if (!roll) return;
+  const cur = getComputedStyle(roll).transform;
+  roll.style.transition = "none"; roll.style.transform = cur; void roll.offsetHeight;
+  roll.style.transition = "transform 1.2s ease-out"; roll.style.transform = `translateY(${CR.end}px)`; CR.done = true;
+}
+
+function rewind(st) { $("rewind").querySelector(".rt").textContent = st.text; $("rewind").classList.add("on"); }
+
+function toast(t) { const el = $("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = "none", 1400); }
+
+document.addEventListener("keydown", e => {
+  audioInit();
+  const k = e.key;
+  if ([" ", "Enter", "ArrowRight", "PageDown"].includes(k)) { e.preventDefault(); advance(); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(k)) { e.preventDefault(); back(); }
+  else if (/^[aA1]$/.test(k)) pick("A");
+  else if (/^[bB2]$/.test(k)) pick("B");
+  else if (/^[cC3]$/.test(k)) pick("C");
+  else if (/^[dD4]$/.test(k)) pick("D");
+  else if (k === "f" || k === "F") document.fullscreenElement ? document.exitFullscreen() : $("stage").requestFullscreen?.();
+  else if (k === "h" || k === "H") $("help").classList.toggle("on");
+  else if (k === "R" && e.shiftKey) restart();
+  else if (k === "T" && e.shiftKey) newRound();
+  else if (k === "m" || k === "M") toggleMute();
+  else if (k === "n" || k === "N") toggleMusic();
+});
+$("stage").addEventListener("click", () => { audioInit(); advance(); });
+load();
+</script>
+</body>
+</html>
