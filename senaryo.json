@@ -3,7 +3,7 @@
     "title": "Operasyon Kara Böcek",
     "subtitle": "Bu hikâye kurgudur. Benzerlikler tamamen tesadüf… belki.",
     "start": "s0",
-    "surum": 1797351912
+    "surum": 1797534900
   },
   "characters": {
     "hakan": {
@@ -179,7 +179,7 @@
           "options": [
             {
               "key": "A",
-              "label": "Masterpass versiyon 2"
+              "label": "Masterpass V2"
             },
             {
               "key": "B",
@@ -187,11 +187,11 @@
             },
             {
               "key": "C",
-              "label": "Pentilook versiyon 2"
+              "label": "Pentilook V2"
             },
             {
               "key": "D",
-              "label": "Penetration test Güvenlik Maddeleri"
+              "label": "Pentest Güvenlik Maddeleri"
             }
           ]
         },
@@ -770,17 +770,17 @@
         },
         {
           "type": "list",
-          "title": "🛡️ Kara Böcek'i bu yılki işlerimiz yendi",
+          "title": "🛡️ Kara Böcek'e karşı kalkanlarımız",
           "items": [
-            "Penetration test güvenlik maddeleri",
-            "Masterpass versiyon 2",
-            "SAP upgradeleri",
-            "FE, BE ve fonksiyonel ekibin ortak müdahale akışı"
+            "⚡ Dakikalar içinde müdahale: anlık ve net iletişim",
+            "💪 Kriz anında motive ve soğukkanlı aksiyon",
+            "🤖 Yapay zekâ desteğiyle hızlı tespit, etkili çözüm",
+            "🔐 Pentest bulgularıyla güçlenen, daha güvenli yapılar"
           ]
         },
         {
           "type": "narration",
-          "text": "Çünkü en iyi takım krizi çözen değil, bir sonrakine hazırlanan takımdır."
+          "text": "2026'yı kalkanlarımızla kapattık. 2027'de Kara Böcek hangi kılıkta gelirse gelsin, biz şimdiden hazırız."
         },
         {
           "type": "leaderboard"
